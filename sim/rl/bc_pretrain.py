@@ -14,6 +14,7 @@ PPO 再從這裡開始改善追蹤、能耗、抗擾, 並學會用腿。
     python bc_pretrain.py --task jump --name rl_v2_jump --stairs 0.2
     python train.py --task jump --name rl_v2_jump --init runs/rl_v2_jump/model_bc.zip --stairs 0.3 --steps 2e7
 """
+import autoaway  # 開始正式訓練時自動判斷是否開「我不在電腦前」
 import json
 import pickle
 import argparse
@@ -111,6 +112,7 @@ def main():
     ap.add_argument("--stairs", type=float, default=0.2, help="jump: 擺台階的回合比例")
     a = ap.parse_args()
     a.name = a.name or ("rl_v1_walk" if a.task == "walk" else "rl_v2_jump")
+    autoaway.on_train_start(f"bc_pretrain.py --name {a.name}", steps=None if a.iters >= 3 else 0)
     out = os.path.join(HERE, "runs", a.name)
     os.makedirs(out, exist_ok=True)
     rng = np.random.default_rng(0)

@@ -103,9 +103,13 @@ def read_bc(name):
     return n, last
 
 
+JOB_INFO = {}   # run 名稱 -> (pid, 目標步數 或 None); running_jobs() 順便更新
+
+
 def running_jobs():
     """正在跑的 python 腳本: {run 名稱: 腳本} 以及其他工作清單"""
     jobs, other = {}, []
+    JOB_INFO.clear()
     for p in psutil.process_iter(["name", "cmdline"]):
         try:
             cl = p.info["cmdline"] or []
@@ -115,8 +119,14 @@ def running_jobs():
             continue
         s = " ".join(cl)
         for script in ("train.py", "bc_pretrain.py"):
-            if script in s and "--name" in cl:
-                jobs[cl[cl.index("--name") + 1]] = script
+            if script in s and "--name" in cl and "multiprocessing" not in s:
+                name = cl[cl.index("--name") + 1]
+                jobs[name] = script
+                if script == "train.py":
+                    st = float(_arg(cl, "--steps", 30e6))
+                else:                                   # BC: 輪數 >= 3 才算正式訓練
+                    st = None if int(_arg(cl, "--iters", 6)) >= 3 else 0
+                JOB_INFO[name] = (p.pid, st)
         for script in ("pipeline.py", "bench.py", "terrain_eval.py", "record.py", "evaluate.py"):
             if script in s and script not in other and "multiprocessing" not in s:
                 other.append(script)
@@ -311,6 +321,10 @@ class App(tk.Tk):
         self.auto_var = tk.BooleanVar(value=self.state_.get("auto_next", False))
         ttk.Checkbutton(bar, text="訓練結束自動接下一階段", variable=self.auto_var,
                         command=self.save_auto).pack(side="left", padx=10)
+        self.auto_away_var = tk.BooleanVar(value=away_mode.load_cfg()["auto_away_on_train"])
+        ttk.Checkbutton(bar, text="開始訓練時自動開「我不在電腦前」", variable=self.auto_away_var,
+                        command=self.save_auto_away).pack(side="left", padx=(0, 10))
+        self.judged = set()                                 # 已判斷過的訓練行程 (手動關掉後不會再被同一個訓練打開)
         ttk.Button(bar, text="接著訓練", command=self.start_pipeline).pack(side="left", padx=3)
         ttk.Button(bar, text="完善架構", command=self.improve).pack(side="left", padx=3)
         ttk.Button(bar, text="產生說明 PDF", command=self.build_pdf).pack(side="left", padx=3)
@@ -355,8 +369,14 @@ class App(tk.Tk):
 
     def update_away(self):
         on = away_mode.is_on()
-        self.away_btn.config(text="● 我不在電腦前: 開啟中" if on else "○ 我不在電腦前: 關閉",
+        auto = away_mode.auto_info()
+        self.away_btn.config(text=("● 我不在電腦前: 開啟中" + (" (自動)" if auto else "")) if on else "○ 我不在電腦前: 關閉",
                              style="Away.TButton" if on else "TButton")
+
+    def save_auto_away(self):
+        v = bool(self.auto_away_var.get())
+        away_mode.set_cfg(auto_away_on_train=v)
+        self.say("開始訓練時自動開「我不在電腦前」: " + ("開啟" if v else "關閉") + " (寫入 tools/settings.json)")
 
     def save_auto(self):
         self.state_["auto_next"] = bool(self.auto_var.get())
@@ -425,6 +445,13 @@ class App(tk.Tk):
                     c.pack(fill="x", pady=4)
                     self.cards[name] = c
                 self.cards[name].update_card(jobs.get(name))
+            # 自動判斷: 偵測到正式訓練在跑 (包括不是從這裡啟動的) → 開「我不在電腦前」; 每個訓練行程只判斷一次
+            for name, (pid, st) in JOB_INFO.items():
+                if pid not in self.judged:
+                    self.judged.add(pid)
+                    msg = away_mode.auto_on_train(f"偵測到 {name} 正在訓練", st)
+                    if msg:
+                        self.say(msg)
             self.update_away()
             busy = list(jobs) + other
             self.info.config(text=f"更新 {time.strftime('%H:%M:%S')}   執行中: {', '.join(busy) if busy else '無'}   "

@@ -11,6 +11,7 @@
 
 所有階段都遵守馬達限制: 峰值扭力 80% (peak_frac 0.8) + 10 s 熱代理 RMS 不超額定 (jump_env / terrain_env 內建)。
 """
+import autoaway  # 開始正式訓練時自動判斷是否開「我不在電腦前」
 import argparse
 import os
 import subprocess
@@ -97,6 +98,7 @@ def main():
     if not a.run:
         print("\n加 --run 開始執行")
         return
+    autoaway.on_train_start("pipeline.py --run")
 
     names = [s[0] for s in STAGES]
     i0 = names.index(a.start) if a.start else next((i for i, n in enumerate(names) if not done(n)), len(names))

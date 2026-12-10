@@ -11,6 +11,7 @@
 
 輸出 runs/<name>/: model_last.zip、vecnorm.pkl、checkpoints/、progress.csv (每輪 rollout 的獎勵分項、電流、跌倒率)
 """
+import autoaway  # 開始正式訓練時自動判斷是否開「我不在電腦前」
 import argparse
 import csv
 import json
@@ -208,6 +209,7 @@ def main():
     ap.add_argument("--priv", action="store_true", default=None, help="critic 另外看特權資訊 (非對稱 actor-critic)")
     ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
     a = ap.parse_args()
+    autoaway.on_train_start(f"train.py --name {a.name}", steps=a.steps)   # 正式訓練 → 自動開「我不在電腦前」
     out = os.path.join(HERE, "runs", a.name)
     os.makedirs(os.path.join(out, "checkpoints"), exist_ok=True)
     torch.set_num_threads(2)

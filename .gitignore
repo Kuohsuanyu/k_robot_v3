@@ -41,4 +41,5 @@ sim/rl/_ref/
 # Claude Code 本機設定 / 我不在電腦前模式狀態 / 工具 log
 **/.claude/settings.local.json
 tools/.away_state.json
+tools/.dashboard.json
 tools/logs/
