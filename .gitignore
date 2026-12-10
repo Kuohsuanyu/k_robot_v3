@@ -34,3 +34,6 @@ MUJOCO_LOG.TXT
 sim/rl/runs/_archive/
 sim/rl/runs/rl_dev/
 sim/rl/runs/*/eval_[0-9]*M/
+
+# 開源參考程式 (只讀, 不上傳)
+sim/rl/_ref/

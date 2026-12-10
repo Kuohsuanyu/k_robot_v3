@@ -11,7 +11,9 @@
 
 選項:
   terrain=True  場景加入障礙物池 (凸塊、平台 = 台階上 / 下、斜坡), 每回合隨機擺放, 並會搬到機器人附近
-  hard=True     v4 訓練用強化隨機化: 大推擾 (瞬間 + 持續推力)、落下起始、負重、致動延遲 0–10 ms、IMU 偏移
+  hard=True     強化隨機化 (日常範圍): 推擾 (瞬間 ≤ 0.6 m/s + 持續 30–120 N)、放下 2–6 cm、負重 −2..+5 kg、
+               致動延遲 0–10 ms、IMU 偏移
+輪子負載: 每步量每輪法向力 (20 ms 平均), 超過 WHEEL_FN_RATED 扣分; info["wheel_fn"], episode_stats fn_peak / fn_over
 測試掛勾 (bench.py 用): force_sched、delay_sub、imu_bias、set_obstacles()
 """
 import math
@@ -47,6 +49,13 @@ W_IPEAK = 0.01                  # 每 A² (超出部分)
 W_DTAU = 1e-4                   # 扭力變化率 (N·m / 20 ms)²
 W_ACT_RATE, W_ACT_ACC = 0.1, 0.05
 X_ERR_MAX = 0.10                # 速度誤差積分 (位置誤差) 上限 m, 與 LQR 示範控制器相同
+
+# ---- 日常使用的設計負載 (2026-12-10 使用者要求下修: 原本推 300 N / 落下 60 cm / 跳躍落地 ≈ 180 kg 單輪太大,
+#      20" 自行車前輪 (充氣內胎、輻條) 承受不住, 日常也不會遇到)。與馬達「平常額定內、峰值 ≤ 80 %」同一個精神:
+WHEEL_FN_RATED = 500.0          # N, 單輪法向力平常上限 (靜止每輪 ≈ 155 N 的 3 倍)
+WHEEL_FN_PEAK = 1000.0          # N, 單輪短時峰值 (≈ 100 kg); 量測用 20 ms 平均, 不算 2 ms 接觸求解尖峰
+W_WHEEL_LOAD = 0.05             # 超過 WHEEL_FN_RATED 的懲罰: −W·((F − 額定) / 100 N)²
+PUSH_DAILY_N = 120.0            # 訓練推擾上限 N (0.1–0.4 s); 一般隨機化的 ±0.6 m/s 速度擾動 ≈ 100 N × 0.2 s
 
 # 障礙物池 (terrain=True): 名稱前綴, 數量, 尺寸
 N_BUMP, N_PLAT, N_RAMP = 6, 4, 2
@@ -145,6 +154,9 @@ class BipedWheelEnv(gym.Env):
         self.mocap = {g: m.body_mocapid[m.geom_bodyid[g]] for v in self.obs_geoms.values() for g in v}
         self.ground_geoms = {self.floor} | {g for v in self.obs_geoms.values() for g in v}
         wheel_bodies = {m.body("wheel_L").id, m.body("wheel_R").id}
+        self.wheel_geom_side = {g: (0 if m.geom_bodyid[g] == m.body("wheel_L").id else 1)
+                                for g in range(m.ngeom) if m.geom_bodyid[g] in wheel_bodies}
+        self._f6 = np.zeros(6)
         self.bad_geoms = {g for g in range(m.ngeom) if g != self.floor and m.geom_bodyid[g] not in wheel_bodies}
         self.gyro_adr = m.sensor_adr[m.sensor("imu_gyro").id]
         self.base_mass0 = m.body_mass[m.body("base_link").id]
@@ -189,6 +201,17 @@ class BipedWheelEnv(gym.Env):
                                     np.full(2, 0.05), np.zeros(6), np.zeros(2), [0.05, 0.0]])
             o = o + noise * self.rng.standard_normal(o.shape)
         return o.astype(np.float32)
+
+    def _wheel_normal(self):
+        """每個輪子目前的接觸法向力 (N); 輪胎只跟地面 / 障礙物接觸"""
+        d, f = self.d, np.zeros(2)
+        for i in range(d.ncon):
+            c = d.contact[i]
+            k = self.wheel_geom_side.get(c.geom1, self.wheel_geom_side.get(c.geom2))
+            if k is not None:
+                mujoco.mj_contactForce(self.m, d, i, self._f6)
+                f[k] += self._f6[0]
+        return f
 
     def _heading_vel(self):
         d = self.d
@@ -328,7 +351,7 @@ class BipedWheelEnv(gym.Env):
             self.rng = np.random.default_rng(seed)
         m, d, rng = self.m, self.d, self.rng
         if self.randomize:
-            m.body_mass[m.body("base_link").id] = self.base_mass0 + (rng.uniform(-2.0, 8.0) if self.hard
+            m.body_mass[m.body("base_link").id] = self.base_mass0 + (rng.uniform(-2.0, 5.0) if self.hard
                                                                      else rng.uniform(-2.0, 4.0))
             mu = rng.uniform(0.35, 1.25) if self.hard else rng.uniform(0.5, 1.25)
             for g in self.ground_geoms:
@@ -356,7 +379,7 @@ class BipedWheelEnv(gym.Env):
                     for i in range(len(ids)):
                         self._random_feature(k, i, 0.0, 0.0)
         if self.hard and self.randomize and rng.random() < 0.12:
-            d.qpos[2] += rng.uniform(0.05, 0.30)                    # 落下起始
+            d.qpos[2] += rng.uniform(0.02, 0.06)                    # 落下起始 (放到地上的高度, 日常 ≤ 6 cm)
         if self.randomize:
             yaw = rng.uniform(-math.pi, math.pi)
             d.qpos[3:7] = (math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))
@@ -370,7 +393,7 @@ class BipedWheelEnv(gym.Env):
         self.last_last_a = np.zeros(6)
         self.next_push = rng.integers(100, 250) if self.hard else rng.integers(200, 400)
         self._sample_cmd()
-        self.stats = dict(i_leg_peak=np.zeros(2), i_leg_sum=np.zeros(2), n=0)
+        self.stats = dict(i_leg_peak=np.zeros(2), i_leg_sum=np.zeros(2), n=0, fn_peak=0.0, fn_over=0)
         return self._obs(), {}
 
     def step(self, action):
@@ -392,12 +415,16 @@ class BipedWheelEnv(gym.Env):
                 d.xfrc_applied[self.base_id, 3:] += np.cross([0.0, 0.0, dz], F)
         TAU = np.empty((DECIM, 6))
         W = np.empty((DECIM, 6))
+        fn = np.zeros(2)
         ids = self.act_id
         for k in range(DECIM):
             d.ctrl[self.act_id] = old_ctrl if k < self.delay_sub else new_ctrl      # 致動延遲
             mujoco.mj_step(m, d)
             TAU[k] = d.actuator_force[ids]
             W[k] = d.actuator_velocity[ids]
+            fn += self._wheel_normal()
+        fn /= DECIM                                  # 每輪法向力 20 ms 平均 (N)
+        self.wheel_fn = fn
         P = mm.bus_power(TAU, W)                     # (DECIM, 6) W
         ileg_t = np.stack([P[:, :3].sum(1), P[:, 3:].sum(1)], 1) / mm.V_BUS
         ileg_peak = ileg_t.max(0)
@@ -417,14 +444,14 @@ class BipedWheelEnv(gym.Env):
                 R0 = math.atan2(Rb[1, 0], Rb[0, 0])
                 fwd = np.array([math.cos(R0), math.sin(R0), 0.0])
                 left = np.array([-math.sin(R0), math.cos(R0), 0.0])
-                if rng.random() < 0.5:      # 瞬間推 (撞擊)
-                    d.qvel[0:3] += rng.uniform(-1.5, 1.5) * fwd + rng.uniform(-0.4, 0.4) * left
-                    d.qvel[5] += rng.uniform(-1.0, 1.0)
-                else:                        # 持續推力 0.1–0.4 s, 50–300 N, 多半前後方向
+                if rng.random() < 0.5:      # 瞬間推 (被碰一下, 日常 ≤ 0.6 m/s)
+                    d.qvel[0:3] += rng.uniform(-0.6, 0.6) * fwd + rng.uniform(-0.2, 0.2) * left
+                    d.qvel[5] += rng.uniform(-0.5, 0.5)
+                else:                        # 持續推力 0.1–0.4 s, 30–120 N (PUSH_DAILY_N), 多半前後方向
                     ang = rng.normal(0, 0.3) + (0.0 if rng.random() < 0.5 else math.pi)
                     if rng.random() < 0.3:
                         ang = rng.choice([-1, 1]) * math.pi / 2
-                    F = rng.uniform(50, 300) * (math.cos(ang) * fwd + math.sin(ang) * left)
+                    F = rng.uniform(30, PUSH_DAILY_N) * (math.cos(ang) * fwd + math.sin(ang) * left)
                     self.force_sched = [(self.t, self.t + int(rng.integers(5, 21)), F, rng.uniform(0.1, 0.4))]
                 self.next_push = self.t + rng.integers(100, 250)
         if self.t % CMD_PERIOD == 0:
@@ -458,6 +485,7 @@ class BipedWheelEnv(gym.Env):
             act_acc=-W_ACT_ACC * float(np.sum((a - 2 * self.last_a + self.last_last_a) ** 2)),
             i_peak=-W_IPEAK * float(np.sum(np.maximum(ileg_peak - I_PEAK_SOFT, 0.0) ** 2)),
             dtau=-W_DTAU * float(np.sum((tau_m - self.last_tau) ** 2)),
+            wheel_load=-W_WHEEL_LOAD * float(np.sum((np.maximum(fn - WHEEL_FN_RATED, 0.0) / 100.0) ** 2)),
             alive=0.5,
         )
         self.last_last_a = self.last_a
@@ -478,12 +506,15 @@ class BipedWheelEnv(gym.Env):
         self.stats["i_leg_peak"] = np.maximum(self.stats["i_leg_peak"], ileg_peak)
         self.stats["i_leg_sum"] += i_leg
         self.stats["n"] += 1
-        info = dict(rew=rew, vx=vx, wz=wz, cmd=self.cmd.copy(), tau=tau_m, p_bus=p_bus, i_leg=i_leg,
+        self.stats["fn_peak"] = max(self.stats["fn_peak"], float(fn.max()))
+        self.stats["fn_over"] += int(fn.max() > WHEEL_FN_PEAK)
+        info = dict(wheel_fn=fn, rew=rew, vx=vx, wz=wz, cmd=self.cmd.copy(), tau=tau_m, p_bus=p_bus, i_leg=i_leg,
                     i_leg_peak=ileg_peak, i_phase=np.abs(tau_m) / mm._KT, h=h)
         if fell or trunc:
             info["episode_stats"] = dict(i_leg_peak=self.stats["i_leg_peak"].copy(),
                                          i_leg_mean=self.stats["i_leg_sum"] / max(1, self.stats["n"]),
-                                         steps=self.t, fell=fell)
+                                         steps=self.t, fell=fell, fn_peak=self.stats["fn_peak"],
+                                         fn_over=self.stats["fn_over"])
         return self._obs(), float(r), bool(fell), bool(trunc and not fell), info
 
 

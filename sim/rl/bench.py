@@ -35,28 +35,40 @@ be.EP_LEN = 10 ** 9
 
 # ---------------------------------------------------------------- 控制器
 class RLCtrl:
-    """RL 策略: 只看 IMU + 馬達回授 (觀測正規化用訓練時的 vecnorm.pkl)"""
+    """RL 策略: 只看 IMU + 馬達回授 (觀測正規化用訓練時的 vecnorm.pkl)。
+    模型若用 proprio.py 的歷史觀測 / 特權資訊訓練 (env_cfg.json 的 hist / priv), 這裡自己組歷史,
+    特權欄位填 0 (actor 會把它們遮掉, 實機一樣這樣部署)。"""
 
     def __init__(self, path):
         from stable_baselines3 import PPO
+        from proprio import N_PRIV, N_PROP, HistBuilder
         self.model = PPO.load(path, device="cpu")
-        vn = os.path.join(os.path.dirname(os.path.abspath(path)), "vecnorm.pkl")
+        rd = os.path.dirname(os.path.abspath(path))
+        vn = os.path.join(rd, "vecnorm.pkl")
         with open(vn, "rb") as f:
             v = pickle.load(f)
         self.mean, self.var, self.clip = v.obs_rms.mean, v.obs_rms.var, v.clip_obs
         self.eps = getattr(v, "epsilon", 1e-8)
-        self.a_wheel = be.load_cfg(os.path.dirname(os.path.abspath(path))).get("a_wheel", be.A_WHEEL)
+        cfg = be.load_cfg(rd)
+        self.a_wheel = cfg.get("a_wheel", be.A_WHEEL)
+        self.hb = HistBuilder(cfg.get("hist", 1))
+        self.n_priv = N_PRIV if cfg.get("priv") else 0
+        self.n_base = self.mean.shape[0] - self.n_priv - (self.hb.k - 1 if self.hb.k > 1 else 0) * N_PROP
 
     def reset(self, env):
         env.wheel_unclipped = False
         env.a_wheel = self.a_wheel
         self.env = env
+        self.hb.reset()
 
     def act(self, obs):
-        n = self.mean.shape[0]                 # 走路模型 26 維; 跳躍 / 地形模型 28 維 (多的是跳躍指令)
+        n = self.n_base                        # 走路模型 26 維; 跳躍 / 地形模型 28 維 (多的是跳躍指令)
         if obs.shape[0] < n:
             obs = np.concatenate([obs, np.zeros(n - obs.shape[0], np.float32)])
-        o = np.clip((obs[:n] - self.mean) / np.sqrt(self.var + self.eps), -self.clip, self.clip)
+        o = self.hb(obs[:n])
+        if self.n_priv:
+            o = np.concatenate([o, np.zeros(self.n_priv, np.float32)])
+        o = np.clip((o - self.mean) / np.sqrt(self.var + self.eps), -self.clip, self.clip)
         a, _ = self.model.predict(o.astype(np.float32), deterministic=True)
         return a
 
@@ -123,7 +135,7 @@ def _impulse(env, dv):
 
 def _payload(env, kg):
     env.m.body_mass[env.base_id] = env.base_mass0 + kg
-    return dict(cmd=lambda t: (1.0, 0.0) if 1 <= t < 4 else (0.0, 0.0), T=8.0)
+    return dict(cmd=lambda t: (1.0, 0.0) if 1 <= t < 4 else (0.0, 0.0), T=8.0, settle=0.8)
 
 
 def _drop(env, h):
@@ -176,17 +188,18 @@ def _imu_bias(env, deg):
     return dict(cmd=lambda t: (0.0, 0.0), T=8.0, max_drift=0.2)
 
 
+# 等級範圍 = 日常會遇到的程度 (2026-12-10 下修; 舊版推到 700 N、落下 60 cm、負重 20 kg, 輪子與結構都扛不住)
 SCEN = [
-    ("前推 (0.2 s)", "N", list(range(50, 701, 50)), _push((1, 0, 0))),
-    ("後推 (0.2 s)", "N", list(range(50, 701, 50)), _push((-1, 0, 0))),
-    ("側推 (0.2 s)", "N", list(range(50, 501, 50)), _push((0, 1, 0))),
-    ("行進中迎面推", "N", list(range(50, 701, 50)), _push((-1, 0, 0), t0=2.0, moving=0.8)),
-    ("撞擊 (瞬間速度)", "m/s", [0.25 * i for i in range(1, 13)], _impulse),
-    ("負重", "kg", [2.5 * i for i in range(0, 9)], _payload),
-    ("落下", "cm", [5 * i for i in range(1, 13)], _drop),
+    ("前推 (0.2 s)", "N", list(range(25, 201, 25)), _push((1, 0, 0))),
+    ("後推 (0.2 s)", "N", list(range(25, 201, 25)), _push((-1, 0, 0))),
+    ("側推 (0.2 s)", "N", list(range(25, 151, 25)), _push((0, 1, 0))),
+    ("行進中迎面推", "N", list(range(25, 201, 25)), _push((-1, 0, 0), t0=2.0, moving=0.8)),
+    ("撞擊 (瞬間速度)", "m/s", [0.1 * i for i in range(1, 11)], _impulse),
+    ("負重", "kg", [0, 2, 4, 6, 8, 10], _payload),
+    ("落下", "cm", [2, 4, 6, 8, 10, 15, 20], _drop),
     ("凸塊 (雙輪)", "cm", list(range(1, 11)), _bump),
     ("凸塊 (單輪)", "cm", list(range(1, 11)), _bump_one),
-    ("台階下", "cm", [2.5 * i for i in range(2, 15)], _step_down),
+    ("台階下", "cm", [2.5 * i for i in range(1, 9)], _step_down),
     ("台階上", "cm", [1, 2, 3, 4, 5, 6, 8, 10, 12], _step_up),
     ("斜坡上行", "°", [2.5 * i for i in range(0, 9)], _slope),
     ("低摩擦 (急加減速)", "μ", [1.0, 0.8, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15, 0.1], _friction),
@@ -212,7 +225,7 @@ def run(env, ctrl, setup, lv, render=None, cam=None, title="", trial=0):
     ctrl.reset(env)
     obs = env._obs()
     T = sc["T"]
-    fell, ipk, frames = False, 0.0, []
+    fell, ipk, fnpk, frames = False, 0.0, 0.0, []
     xs = []
     for k in range(int(T * 50)):
         t = k * 0.02
@@ -222,6 +235,8 @@ def run(env, ctrl, setup, lv, render=None, cam=None, title="", trial=0):
             env.d.qvel[0] += sc["kick"][1]
         obs, _, te, _, info = env.step(ctrl.act(obs))
         ipk = max(ipk, float(info["i_leg_peak"].max()))
+        if t >= sc.get("settle", 0.0):               # 負重測試: 質量在 t=0 瞬間加上去 (實際是慢慢放), 落定期不算
+            fnpk = max(fnpk, float(info["wheel_fn"].max()))
         xs.append(float(env.d.qpos[0]))
         if render is not None and k % 2 == 0:
             render.update_scene(env.d, cam)
@@ -240,7 +255,9 @@ def run(env, ctrl, setup, lv, render=None, cam=None, title="", trial=0):
         ok, why = False, "卡住"
     if ok and "max_drift" in sc and abs(np.mean(np.diff(xs[-100:])) / 0.02) > sc["max_drift"]:
         ok, why = False, "漂走"
-    return dict(ok=ok, why=why, i_peak=ipk), frames
+    if ok and fnpk > be.WHEEL_FN_PEAK:
+        ok, why = False, "輪過載"
+    return dict(ok=ok, why=why, i_peak=ipk, fn_peak=fnpk), frames
 
 
 _FONT = {}
@@ -296,7 +313,7 @@ def _job(arg):
     out, bad = [], 0
     for lv in levels:
         if bad >= 2:
-            out.append([dict(ok=False, why="", i_peak=0.0)] * trials)
+            out.append([dict(ok=False, why="", i_peak=0.0, fn_peak=0.0)] * trials)
             continue
         rl, nfail = [], 0
         for t in range(trials):
@@ -305,7 +322,7 @@ def _job(arg):
             nfail += not r["ok"]
             if nfail > trials - need:          # 已確定不過, 剩下的不用跑
                 break
-        rl += [dict(ok=False, why="", i_peak=0.0)] * (trials - len(rl))
+        rl += [dict(ok=False, why="", i_peak=0.0, fn_peak=0.0)] * (trials - len(rl))
         out.append(rl)
         bad = bad + 1 if sum(r["ok"] for r in rl) < need else 0
     return out
@@ -357,6 +374,7 @@ def main():
                 fail = max(set(whys), key=whys.count) if whys else ""
                 break
         res[sname]["runs"][n] = dict(ok=ok, succ=succ, i_peak=[max((r["i_peak"] for r in rl), default=0) for rl in rr],
+                                     fn_peak=[max((r["fn_peak"] for r in rl), default=0) for rl in rr],
                                      max_pass=best, fail=fail)
         print(f"{sname:14s} {n:10s} 極限 {best} {unit}  ({fail or '全部通過'})  "
               + " ".join(str(k) for k in succ), flush=True)
@@ -365,7 +383,8 @@ def main():
         json.dump(res, f, ensure_ascii=False, indent=1)
 
     # 表格
-    md = [f"每個等級跑 {a.trials} 次 (擾動時間點錯開 0–0.4 s), ≥ {need} 次沒倒才算通過", "", "| 場景 | 單位 | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+    md = [f"每個等級跑 {a.trials} 次 (擾動時間點錯開 0–0.4 s), ≥ {need} 次通過才算過關;",
+          f"失敗 = 跌倒 / 卡住 / 漂走 / 輪過載 (單輪法向力 20 ms 平均 > {be.WHEEL_FN_PEAK:.0f} N)。等級範圍 = 日常會遇到的程度", "", "| 場景 | 單位 | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
     for sname, r in res.items():
         cells = []
         for n in names:

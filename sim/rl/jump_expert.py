@@ -27,9 +27,10 @@ import biped_env as be
 HERE = os.path.dirname(os.path.abspath(__file__))
 WALK = os.path.join(HERE, "runs", "rl_v1_walk", "model_last.zip")
 
-N_CROUCH, N_RAMP, N_PUSH_MAX, N_HOLD = 12, 8, 12, 8
+N_CROUCH, N_RAMP, N_PUSH_MAX, N_HOLD = 20, 16, 12, 8   # 蹲 20 步 (S 曲線 16 步): 輪峰值 1180 → ≤ 830 N
 TUCK = True                       # 離地後收腿 (輪子抬高、空中停留久、落地行程長)
 N_TUCK_MAX, TUCK_VZ = 14, -0.4    # 收腿直到機身下降速度 < -0.4 m/s (接近落地) 或 14 步
+N_DRIVE, K_DRIVE = 0, 1.2         # 離地後到落地後 N_DRIVE 步: 輪轉速至少 = 指令車速 × K_DRIVE (不讓落地時煞車)
 CROUCH = (0.66, -0.37)            # 蹲姿 (髖, 膝馬達) 動作
 H_TAB = np.array([0.025, 0.034, 0.055, 0.074, 0.086, 0.12])     # 收腿版實測 (6 種子平均, 原地與 0.8 m/s 相近)
 V_TAB = np.array([0.9, 1.0, 1.1, 1.2, 1.3, 1.4])
@@ -51,7 +52,7 @@ class JumpExpert:
         self.reset()
 
     def reset(self):
-        self.st, self.q_hold, self.k_hold, self.last_jt = "idle", None, 0, -1
+        self.st, self.q_hold, self.k_hold, self.last_jt, self.k_land = "idle", None, 0, -1, 0
 
     def act(self, obs):
         env = self.env
@@ -70,6 +71,7 @@ class JumpExpert:
         if self.st == "crouch":
             if jt < N_CROUCH:
                 f = min(1.0, (jt + 1) / N_RAMP)
+                f = f * f * (3 - 2 * f)                     # S 曲線: 下蹲開始 / 結束都平順, 輪子不會被「頓」一下
                 a[[0, 3]] = (1 - f) * a[[0, 3]] + f * CROUCH[0]
                 a[[1, 4]] = (1 - f) * a[[1, 4]] + f * CROUCH[1]
             else:
@@ -88,6 +90,13 @@ class JumpExpert:
                 self.st, self.k_hold = "tuck", 0
             elif self.k_hold >= N_HOLD:
                 self.st = "land"
+        if self.st in ("hold", "tuck"):
+            self.k_land = 0
+        if N_DRIVE and self.st in ("hold", "tuck", "land") and self.k_land < N_DRIVE and env.cmd[0] > 0.2:
+            w = K_DRIVE * env.cmd[0] / env.r_wheel / env.a_wheel
+            a[[2, 5]] = np.maximum(a[[2, 5]], w)
+            if self.st == "land":
+                self.k_land += 1
         if self.st == "tuck":
             a[[0, 3]], a[[1, 4]] = CROUCH
             self.k_hold += 1

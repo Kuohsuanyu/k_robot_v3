@@ -28,8 +28,9 @@ STAGES = [
          "--stairs", "0.3", "--steps", "2e7", "--envs", "32", "--workers", "8"],
     ]),
     ("rl_v3_terrain", "地形課程: 上下坡 4–20°、碎石 S/M/L、亂石、上下樓梯、低摩擦 (自動跳台階)", [
+        # 架構升級 (proprio.py): actor 加 10 幀歷史本體感測、critic 加特權資訊; 之後的階段自動沿用
         ["train.py", "--task", "terrain", "--name", "rl_v3_terrain", "--resume", "{prev}", "--jump-rate", "0.3",
-         "--steps", "3e7", "--envs", "32", "--workers", "8"],
+         "--hist", "10", "--priv", "--steps", "3e7", "--envs", "32", "--workers", "8"],
     ]),
     ("rl_v4_dock", "從停靠站架起步 (蹲姿 → 站起 → 開走) + 地形維持", [
         ["train.py", "--task", "terrain", "--name", "rl_v4_dock", "--resume", "{prev}", "--dock", "0.3",

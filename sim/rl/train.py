@@ -6,6 +6,8 @@
     python train.py --name exp_hard --resume runs/_archive/exp_peak_penalty/model_last.zip --terrain --hard --a-wheel 24 --steps 6e6
     python train.py --name rl_v2_jump --task jump --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --steps 20e6
         (跳躍: 觀測 26 → 28 維, 從走路策略移植權重, 新輸入的權重補 0 → 一開始行為跟走路策略完全一樣)
+    python train.py --name rl_v3_terrain --task terrain --hist 10 --priv --resume runs/rl_v2_jump/model_last.zip
+        (架構升級, 見 proprio.py: actor 多看 9 幀歷史本體感測, critic 另外看 19 維特權資訊; 同樣補 0 移植)
 
 輸出 runs/<name>/: model_last.zip、vecnorm.pkl、checkpoints/、progress.csv (每輪 rollout 的獎勵分項、電流、跌倒率)
 """
@@ -30,28 +32,47 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def make_env(rank, seed, cfg):
     def _f():
         c = dict(cfg)
-        task = c.pop("task", "walk")
-        if task == "terrain":
-            from terrain_env import TerrainEnv
-            return TerrainEnv(seed=seed + rank, terrain_seed=seed + rank, **c)
-        if task == "jump":
-            from jump_env import JumpEnv
-            c.pop("terrain", None), c.pop("hard", None)
-            return JumpEnv(seed=seed + rank, **c)
-        c.pop("stairs", None)
-        from biped_env import BipedWheelEnv
-        return BipedWheelEnv(seed=seed + rank, **c)
+        hist, priv = c.pop("hist", 1), c.pop("priv", False)
+        env = _base_env(rank, seed, c)
+        if hist > 1 or priv:
+            from proprio import ProprioWrapper
+            env = ProprioWrapper(env, hist=hist, priv=priv)
+        return env
     return _f
 
 
-def transplant(src_path, venv, model_kw, seed):
+def _base_env(rank, seed, c):
+    task = c.pop("task", "walk")
+    if task == "terrain":
+        from terrain_env import TerrainEnv
+        return TerrainEnv(seed=seed + rank, terrain_seed=seed + rank, **c)
+    if task == "jump":
+        from jump_env import JumpEnv
+        c.pop("terrain", None), c.pop("hard", None)
+        return JumpEnv(seed=seed + rank, **c)
+    c.pop("stairs", None)
+    from biped_env import BipedWheelEnv
+    return BipedWheelEnv(seed=seed + rank, **c)
+
+
+def policy_spec(cfg, n_obs):
+    """有特權資訊 → 非對稱 actor-critic (proprio.AsymPolicy); 否則一般 MlpPolicy"""
+    if not cfg.get("priv"):
+        return "MlpPolicy", {}
+    from proprio import AsymPolicy, N_PRIV
+    return AsymPolicy, dict(n_actor=n_obs - N_PRIV)
+
+
+def transplant(src_path, venv, model_kw, seed, policy="MlpPolicy"):
     """觀測維度變大時 (走路 26 → 跳躍 28): 建新模型, 舊權重照抄, 第一層多出來的輸入欄補 0;
     觀測正規化也照抄 (新維度 mean 0 / var 1)。移植後策略行為與來源完全相同。"""
     import pickle
     old = PPO.load(src_path, device="cpu")
-    model = PPO("MlpPolicy", venv, **model_kw, seed=seed, device="cpu", verbose=0)
+    model = PPO(policy, venv, **model_kw, seed=seed, device="cpu", verbose=0)
     sd_new = model.policy.state_dict()
     for k, v in old.policy.state_dict().items():
+        if k not in sd_new:
+            continue
         if sd_new[k].shape == v.shape:
             sd_new[k] = v.clone()
         else:
@@ -135,6 +156,9 @@ class LogCB(BaseCallback):
                    fall_rate=np.mean([float(e["fell"]) for e in self.ep]),
                    i_leg_mean=np.mean([e["i_leg_mean"].mean() for e in self.ep]),
                    i_leg_peak=np.max([e["i_leg_peak"].max() for e in self.ep]))
+        if "fn_peak" in self.ep[0]:
+            row["wheel_fn_p95"] = float(np.percentile([e["fn_peak"] for e in self.ep], 95))
+            row["wheel_over_rate"] = float(np.mean([e["fn_over"] > 0 for e in self.ep]))
         if "levels" in self.ep[-1]:
             lv = self.ep[-1]["levels"]
             row["terrain_level"] = float(np.mean(list(lv.values())))
@@ -156,6 +180,7 @@ class LogCB(BaseCallback):
               f"I_leg 平均 {row['i_leg_mean']:.2f} A 峰值 {row['i_leg_peak']:.1f} A"
               + (f"  跳 {row['jumps_per_ep']:.1f}/回合 誤差 {row['jump_err_cm']:.1f} cm 頂點獎 {row.get('r_jump_apex', 0):.3f}"
                  if "jumps_per_ep" in row else "")
+              + (f"  輪力 p95 {row['wheel_fn_p95']:.0f} N 過載 {row['wheel_over_rate']:.2f}" if "wheel_fn_p95" in row else "")
               + (f"  地形等級 平均 {row['terrain_level']:.2f}" if "terrain_level" in row else ""), flush=True)
         self.ep, self.rsum, self.nstep = [], {}, 0
 
@@ -179,6 +204,8 @@ def main():
     ap.add_argument("--jump-rate", type=float, default=0.3, help="地形任務: 隨機跳躍指令頻率 (1 = 每 2–4 s 一次)")
     ap.add_argument("--rows", default=None, help="地形任務: 只用這些地形 (逗號分隔, terrain.ROWS)")
     ap.add_argument("--stairs", type=float, default=0.0, help="跳躍任務: 擺台階的回合比例")
+    ap.add_argument("--hist", type=int, default=None, help="actor 觀測加上過去 K−1 幀本體感測 (proprio.py; 預設沿用來源模型)")
+    ap.add_argument("--priv", action="store_true", default=None, help="critic 另外看特權資訊 (非對稱 actor-critic)")
     ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
     a = ap.parse_args()
     out = os.path.join(HERE, "runs", a.name)
@@ -195,6 +222,11 @@ def main():
     elif a.task == "terrain":
         cfg = dict(task="terrain", p_dock=a.dock, jump_rate=a.jump_rate, a_wheel=a_wheel,
                    rows=a.rows.split(",") if a.rows else None)
+    src_cfg = load_cfg(os.path.dirname(os.path.abspath(src))) if src else {}
+    hist = a.hist if a.hist is not None else src_cfg.get("hist", 1)
+    priv = a.priv if a.priv is not None else src_cfg.get("priv", False)
+    if hist > 1 or priv:
+        cfg.update(hist=hist, priv=bool(priv))
     with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1)
     print("環境設定", cfg, flush=True)
@@ -204,6 +236,7 @@ def main():
     vn_path = os.path.join(out, "vecnorm.pkl")
     src_vn = os.path.join(os.path.dirname(os.path.abspath(src)), "vecnorm.pkl") if src else None
     n_obs = venv.observation_space.shape[0]
+    pol, pol_kw = policy_spec(cfg, n_obs)
     n_src = PPO.load(src, device="cpu").observation_space.shape[0] if src else n_obs
     if src and n_src == n_obs and os.path.exists(src_vn) and not os.path.exists(vn_path):
         import shutil
@@ -224,8 +257,9 @@ def main():
         model = transplant(a.resume, venv, dict(
             n_steps=512, batch_size=2048, n_epochs=5, learning_rate=2e-4, gamma=0.99, gae_lambda=0.95,
             clip_range=0.2, ent_coef=0.001, vf_coef=0.5, max_grad_norm=1.0, target_kl=0.03,
-            policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]), activation_fn=torch.nn.ELU)),
-            a.seed)
+            policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]), activation_fn=torch.nn.ELU,
+                               **pol_kw)),
+            a.seed, policy=pol)
         print(f"觀測 {n_src} → {n_obs} 維, 已移植權重 (新輸入補 0)", flush=True)
         if a_wheel != a_wheel_old:
             rescale_wheel(model, venv, a_wheel_old / a_wheel)
@@ -243,20 +277,20 @@ def main():
             print(f"輪動作尺度 {a_wheel_old} → {a_wheel} rad/s, 已換算網路輸出與觀測正規化", flush=True)
     elif a.init:
         # BC 初始化: 小學習率 + 小 clip, 先凍結策略只練價值網路, 避免一開始就把會平衡的策略洗掉
-        model = PPO("MlpPolicy", venv, n_steps=512, batch_size=2048, n_epochs=5, learning_rate=1e-4,
+        model = PPO(pol, venv, n_steps=512, batch_size=2048, n_epochs=5, learning_rate=1e-4,
                     gamma=0.99, gae_lambda=0.95, clip_range=0.1, ent_coef=0.0, vf_coef=0.5, max_grad_norm=1.0,
                     target_kl=0.02,
                     policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]),
-                                       activation_fn=torch.nn.ELU, log_std_init=-2.0),
+                                       activation_fn=torch.nn.ELU, log_std_init=-2.0, **pol_kw),
                     seed=a.seed, device="cpu", verbose=0)
         bc = PPO.load(a.init, device="cpu")
         model.policy.load_state_dict(bc.policy.state_dict())
     else:
-        model = PPO("MlpPolicy", venv, n_steps=512, batch_size=2048, n_epochs=5, learning_rate=3e-4,
+        model = PPO(pol, venv, n_steps=512, batch_size=2048, n_epochs=5, learning_rate=3e-4,
                     gamma=0.99, gae_lambda=0.95, clip_range=0.2, ent_coef=0.003, vf_coef=0.5, max_grad_norm=1.0,
                     target_kl=0.03,
                     policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]),
-                                       activation_fn=torch.nn.ELU, log_std_init=-1.0),
+                                       activation_fn=torch.nn.ELU, log_std_init=-1.0, **pol_kw),
                     seed=a.seed, device="cpu", verbose=0)
     fresh = a.resume is None or n_src != n_obs
     cb = LogCB(out, save_every=1_000_000, warmup=a.warmup if a.warmup is not None else (15 if a.init or n_src != n_obs else 0),
