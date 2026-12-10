@@ -15,6 +15,8 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 
 本頁是總覽與各版本的詳細結果。
 
+**工具**：雙擊 `tools/控制台.bat` 看訓練進度；`python tools/build_docs_pdf.py` 把這些文件合成 PDF（`docs/report/雙足輪式v1_RL說明文件.pdf`）。
+
 ## 版本
 
 命名規則：**`rl_v<N>_<貢獻>`** = 正式版本，只有帶來新能力或明確進步才開新版本；**`exp_<內容>`** = 實驗（有參考價值但不是版本）；沒有貢獻的實驗放 `runs/_archive/`（不上傳）。

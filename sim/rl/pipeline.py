@@ -44,7 +44,14 @@ def model_of(name):
 
 
 def done(name):
-    return os.path.exists(os.path.join(HERE, model_of(name)))
+    """階段真的練完: train.py 最後會印 "done ->" (訓練中每 100 萬步也會存 model_last.zip, 不能只看檔案在不在)"""
+    if not os.path.exists(os.path.join(HERE, model_of(name))):
+        return False
+    log = os.path.join(HERE, "runs", name, "train.log")
+    if name not in [s[0] for s in STAGES] or not os.path.exists(log):
+        return True                                   # 管線外的舊版本 (rl_v1_walk)
+    with open(log, encoding="utf-8", errors="ignore") as f:
+        return "done ->" in f.read()                  # 只有 train.py 結尾會印
 
 
 def run(cmd, log):
