@@ -4,8 +4,8 @@
 先讓網路模仿 LQR (只用實機拿得到的觀測), 得到一個「會平衡、會照指令走」的純神經網路策略,
 PPO 再從這裡開始改善追蹤、能耗、抗擾, 並學會用腿。
 
-    python bc_pretrain.py --name ppo_bc      → runs/ppo_bc/model_bc.zip + vecnorm.pkl
-    python train.py --name ppo_bc --init runs/ppo_bc/model_bc.zip --steps 10e6
+    python bc_pretrain.py --name rl_v1_walk  → runs/rl_v1_walk/model_bc.zip + vecnorm.pkl
+    python train.py --name rl_v1_walk --init runs/rl_v1_walk/model_bc.zip --steps 6e6
 """
 import argparse
 import os
@@ -70,7 +70,7 @@ def fit(model, O, A, rms, epochs=30, lr=1e-3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--name", default="ppo_bc")
+    ap.add_argument("--name", default="rl_v1_walk")
     ap.add_argument("--iters", type=int, default=6)
     ap.add_argument("--steps", type=int, default=40000)
     a = ap.parse_args()

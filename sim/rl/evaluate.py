@@ -1,7 +1,7 @@
 """評估訓練好的策略: 固定指令序列 (前進 / 後退 / 左轉 / 右轉 / 邊走邊轉), 記錄追蹤、扭力、電流。
 
-    python evaluate.py                         # 用 runs/ppo_v1/model_last.zip
-    python evaluate.py --run ppo_v1 --video    # 另存 MP4 + GIF (MuJoCo 離屏渲染)
+    python evaluate.py                         # 用 runs/rl_v1_walk/model_last.zip
+    python evaluate.py --run rl_v1_walk --video    # 另存 MP4 + GIF (MuJoCo 離屏渲染)
     python evaluate.py --view                  # 開 MuJoCo 視窗即時看
 
 輸出 runs/<run>/eval/: eval.csv (50 Hz 全紀錄)、summary.json (每顆馬達 / 每腿電流統計)、
@@ -73,7 +73,7 @@ def cmd_at(t):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="ppo_v1")
+    ap.add_argument("--run", default="rl_v1_walk")
     ap.add_argument("--model", default=None)
     ap.add_argument("--video", action="store_true")
     ap.add_argument("--view", action="store_true")
@@ -86,7 +86,10 @@ def main():
 
     import biped_env
     biped_env.EP_LEN = 10 ** 9           # 評估序列 37 s, 不要被 20 s 回合長度截斷
-    env = BipedWheelEnv(seed=0, randomize=False, push=False, cmd=(0.0, 0.0), visual=a.video or a.view)
+    from biped_env import load_cfg
+    cfg = load_cfg(os.path.join(HERE, "runs", a.run))
+    env = BipedWheelEnv(seed=0, randomize=False, push=False, cmd=(0.0, 0.0), visual=a.video or a.view,
+                        a_wheel=cfg.get("a_wheel", 12.0))
     if a.expert:
         venv = DummyVecEnv([lambda: env])            # LQR 不需要觀測正規化
     else:

@@ -37,10 +37,13 @@ def wip_gains(m, d):
     mw = m.body_mass[wl]
     Rw = d.ximat[wl].reshape(3, 3)
     Iw = (Rw @ np.diag(m.body_inertia[wl]) @ Rw.T)[1, 1]   # 繞輪軸 (世界 y) 的慣量
-    M = sum(m.body_mass) - 2 * mw
+    # 只算機器人本體 (同一個根 body); 場景裡的 mocap 障礙物等不能算進來
+    root = m.body_rootid[wl]
+    robot = [b for b in range(1, m.nbody) if m.body_rootid[b] == root]
+    M = sum(m.body_mass[b] for b in robot) - 2 * mw
     # 不含輪子的重心
     tot = np.zeros(3)
-    for b in range(1, m.nbody):
+    for b in robot:
         if b in (wl, wr):
             continue
         tot += m.body_mass[b] * d.xipos[b]
@@ -49,7 +52,7 @@ def wip_gains(m, d):
     l = math.hypot(com[0] - axle[0], com[2] - axle[2])
     # 機身繞自身重心的 pitch 慣量 (平行軸合成)
     Ib = 0.0
-    for b in range(1, m.nbody):
+    for b in robot:
         if b in (wl, wr):
             continue
         R = d.ximat[b].reshape(3, 3)

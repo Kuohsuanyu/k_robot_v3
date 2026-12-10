@@ -1,7 +1,8 @@
 """LQR 基準 vs RL 策略: 逐段量化比較 + 疊圖 + 左右並排影片
 
-用法: python compare.py --run ppo_v2      (需先跑 evaluate.py --video 與 evaluate.py --expert --video)
-輸出: runs/<run>/compare/ compare.png、compare.json、compare.mp4、compare_small.gif
+用法: python compare.py --run rl_v1_walk      (需先跑 evaluate.py --video 與 evaluate.py --expert --video)
+      python compare.py --left runs/rl_v1_walk/eval --left-name "RL v1" --right runs/exp_hard/eval --right-name "exp_hard" --out runs/exp_hard/compare_v2
+輸出: compare.png、compare.json、compare.mp4 (上: 左右機器人, 下: 即時曲線 + 時間游標)、compare_small.gif
 """
 import argparse
 import json
@@ -69,6 +70,34 @@ def totals(D):
     )
 
 
+def chart(L, R, names, width):
+    """畫底部曲線 (指令 / 左 / 右), 回傳 RGB 影像與 t → 像素 x 的換算"""
+    fig, ax = plt.subplots(3, 1, figsize=(width / 100, 4.6), dpi=100, sharex=True)
+    for D, c, n in ((L, "#888888", names[0]), (R, "#1f77e8", names[1])):
+        ax[0].plot(D["t"], D["vx"], c, lw=1.5, label=n)
+        ax[1].plot(D["t"], D["wz"], c, lw=1.5, label=n)
+        ax[2].plot(D["t"], D["ileg_L_peak"] + D["ileg_R_peak"], c, lw=1.0, label=n)
+    ax[0].plot(L["t"], L["cmd_vx"], "k--", lw=1, label="指令")
+    ax[1].plot(L["t"], L["cmd_wz"], "k--", lw=1)
+    for i, y in enumerate(["vx m/s", "wz rad/s", "母線電流 A"]):
+        ax[i].set_ylabel(y, fontsize=9)
+        ax[i].grid(alpha=0.3)
+        ax[i].tick_params(labelsize=8)
+    ax[0].legend(loc="upper right", ncol=3, fontsize=8)
+    ax[2].set_xlabel("時間 (s)", fontsize=9)
+    ax[2].set_xlim(0, L["t"][-1])
+    fig.tight_layout(pad=0.4)
+    fig.canvas.draw()
+    img = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
+    H = img.shape[0]
+    x0 = ax[0].transData.transform((0, 0))[0]
+    x1 = ax[0].transData.transform((1, 0))[0]
+    ytop = H - ax[0].get_window_extent().y1
+    ybot = H - ax[2].get_window_extent().y0
+    plt.close(fig)
+    return img, (lambda t: int(round(x0 + (x1 - x0) * t))), int(ytop), int(ybot)
+
+
 def label(img, text, color):
     font = ImageFont.truetype("C:/Windows/Fonts/msjh.ttc", 26)
     im = Image.fromarray(img)
@@ -81,21 +110,29 @@ def label(img, text, color):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="ppo_v2")
+    ap.add_argument("--run", default="rl_v1_walk")
+    ap.add_argument("--left", default=None, help="左邊的評估資料夾 (預設 runs/<run>/eval_lqr)")
+    ap.add_argument("--right", default=None, help="右邊的評估資料夾 (預設 runs/<run>/eval)")
+    ap.add_argument("--left-name", default="LQR 基準")
+    ap.add_argument("--right-name", default="RL 策略")
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
     run = os.path.join(HERE, "runs", a.run)
-    out = os.path.join(run, "compare")
+    dl = a.left or os.path.join(run, "eval_lqr")
+    dr = a.right or os.path.join(run, "eval")
+    out = a.out or os.path.join(run, "compare")
     os.makedirs(out, exist_ok=True)
-    L, R = load(os.path.join(run, "eval_lqr", "eval.csv")), load(os.path.join(run, "eval", "eval.csv"))
+    names = (a.left_name, a.right_name)
+    L, R = load(os.path.join(dl, "eval.csv")), load(os.path.join(dr, "eval.csv"))
 
-    res = dict(total=dict(lqr=totals(L), rl=totals(R)),
+    res = dict(names=names, total=dict(lqr=totals(L), rl=totals(R)),
                segments=[dict(lqr=l, rl=r) for l, r in zip(seg_metrics(L), seg_metrics(R))])
     with open(os.path.join(out, "compare.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
 
     # 疊圖
     fig, ax = plt.subplots(4, 1, figsize=(13, 11), sharex=True)
-    for D, c, n in ((L, "#888888", "LQR"), (R, "#1f77e8", "RL")):
+    for D, c, n in ((L, "#888888", names[0]), (R, "#1f77e8", names[1])):
         ax[0].plot(D["t"], D["vx"], c, lw=1.6, label=n)
         ax[1].plot(D["t"], D["wz"], c, lw=1.6, label=n)
         ax[2].plot(D["t"], D["h"] * 1000, c, lw=1.2, label=n)
@@ -112,30 +149,39 @@ def main():
     ax[0].legend(loc="upper right", ncol=3)
     ax[3].set_xlabel("時間 (s)")
     tl, tr = res["total"]["lqr"], res["total"]["rl"]
-    fig.suptitle(f"LQR vs RL — vx RMSE {tl['vx_rmse']:.3f} → {tr['vx_rmse']:.3f} m/s, "
+    fig.suptitle(f"{names[0]} vs {names[1]} — vx RMSE {tl['vx_rmse']:.3f} → {tr['vx_rmse']:.3f} m/s, "
                  f"wz RMSE {tl['wz_rmse']:.3f} → {tr['wz_rmse']:.3f} rad/s, "
                  f"耗能 {tl['energy_Wh']:.2f} → {tr['energy_Wh']:.2f} Wh / 37 s")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "compare.png"), dpi=110)
 
-    # 左右並排影片
-    cl, cr = cv2.VideoCapture(os.path.join(run, "eval_lqr", "eval.mp4")), cv2.VideoCapture(os.path.join(run, "eval", "eval.mp4"))
+    # 合併影片: 上 = 左右機器人, 下 = 即時曲線 + 時間游標
+    cl, cr = cv2.VideoCapture(os.path.join(dl, "eval.mp4")), cv2.VideoCapture(os.path.join(dr, "eval.mp4"))
     fps = cl.get(cv2.CAP_PROP_FPS)
     vw, gif, k = None, [], 0
+    bg = None
     while True:
         ok1, f1 = cl.read()
         ok2, f2 = cr.read()
         if not (ok1 and ok2):
             break
-        f1 = label(cv2.cvtColor(f1, cv2.COLOR_BGR2RGB), "LQR 基準", (90, 90, 90))
-        f2 = label(cv2.cvtColor(f2, cv2.COLOR_BGR2RGB), "RL 策略", (30, 110, 220))
-        fr = np.hstack([f1, np.full((f1.shape[0], 6, 3), 255, np.uint8), f2])
+        f1 = label(cv2.cvtColor(f1, cv2.COLOR_BGR2RGB), names[0], (90, 90, 90))
+        f2 = label(cv2.cvtColor(f2, cv2.COLOR_BGR2RGB), names[1], (30, 110, 220))
+        top = np.hstack([f1, np.full((f1.shape[0], 6, 3), 255, np.uint8), f2])
+        if bg is None:
+            bg, tx, ytop, ybot = chart(L, R, names, top.shape[1])
+            if bg.shape[1] != top.shape[1]:
+                bg = cv2.resize(bg, (top.shape[1], bg.shape[0]))
+        bot = bg.copy()
+        x = tx(k / fps)
+        cv2.line(bot, (x, ytop), (x, ybot), (220, 40, 40), 2)
+        fr = np.vstack([top, bot])
         if vw is None:
             vw = cv2.VideoWriter(os.path.join(out, "compare.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps,
                                  (fr.shape[1], fr.shape[0]))
         vw.write(cv2.cvtColor(fr, cv2.COLOR_RGB2BGR))
         if k % 6 == 0:
-            g = cv2.resize(fr, (fr.shape[1] * 210 // fr.shape[0], 210), interpolation=cv2.INTER_AREA)
+            g = cv2.resize(fr, (640, fr.shape[0] * 640 // fr.shape[1]), interpolation=cv2.INTER_AREA)
             gif.append(Image.fromarray(g).convert("P", palette=Image.ADAPTIVE, colors=40))
         k += 1
     vw.release()

@@ -30,8 +30,7 @@ sim/rl/*.log
 MUJOCO_LOG.TXT
 /lqr_demo_log.csv
 
-# RL 舊實驗 (觀測維度不同, 已被 ppo_v2 取代) 與中途檢查點評估
-sim/rl/runs/ppo_v1/
-sim/rl/runs/ppo_bc/
-sim/rl/runs/ppo_bc2/
+# RL: 只上傳正式版本 (rl_vN_<貢獻>) 與標明的實驗 (exp_*); 沒有貢獻的舊實驗放 _archive 不上傳
+sim/rl/runs/_archive/
+sim/rl/runs/rl_dev/
 sim/rl/runs/*/eval_[0-9]*M/

@@ -60,9 +60,16 @@ SolidWorks 組合件 → urdf/tools/sw_extract.py (質量/重心/慣量/變換)
 
 渲染：`sim/blender/render_sim.py` 讀模擬軌跡驅動 Blender 4.4 Cycles，產生上面這些擬真圖。
 
-## 4. 強化學習：速度追蹤策略（`sim/rl/`）
+## 4. 強化學習（`sim/rl/`）
 
-PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左轉 / 右轉（wz）**。
+PPO（stable-baselines3，CPU 多行程）。所有策略都是**盲的**（只用 IMU + 馬達回授 + 指令），地形 / 推擾當作擾動。
+
+**版本**（`rl_v<N>_<貢獻>`，只有帶來新能力才開新版本；實驗用 `exp_*` 標示，見 [sim/rl/README.md](sim/rl/README.md)）
+
+| 版本 | 貢獻 | 狀態 |
+|---|---|---|
+| **rl_v1_walk** | 前進 / 後退（vx）+ 左轉 / 右轉（wz）+ 自平衡；LQR 示範 → BC + DAgger → PPO | ✅ |
+| **rl_v2_jump** | 指令式跳躍 3–12 cm + 跳上台階；峰值扭力只用 80 %、馬達熱代理懲罰 | 🔄 訓練中 |
 
 | 項目 | 設定 |
 |---|---|
@@ -84,9 +91,9 @@ PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左�
 
 > 相電阻與效率是估計值，要用說明書 §4.4 的電源供應器實測校正。
 
-### 結果
+### rl_v1_walk 結果
 
-![rl](sim/rl/runs/ppo_v2/eval/eval_small.gif)
+![rl](sim/rl/runs/rl_v1_walk/eval/eval_small.gif)
 
 | | LQR 基準 | **RL 策略（BC + 6M 步 PPO）** |
 |---|---|---|
@@ -97,18 +104,37 @@ PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左�
 
 **LQR（左）vs RL（右）並排**：
 
-![compare](sim/rl/runs/ppo_v2/compare/compare_small.gif)
+![compare](sim/rl/runs/rl_v1_walk/compare/compare_small.gif)
 
 RL 變好的：加減速穩定時間 1.0–1.2 s → 0.5–0.7 s、穩態速度誤差 0.03 → ~0、轉向穩態誤差 0.17 → 0.02 rad/s、起步不下沉；耗能幾乎相同（+2 %）。
 RL 較差的：指令突變時每腿電流尖峰 8.4 → 27.8 A、髖高晃動 6.8 → 12.8 mm。
 
-完整曲線、逐段比較、扭力表、解讀與踩坑紀錄見 [sim/rl/README.md](sim/rl/README.md)；影片：[並排](sim/rl/runs/ppo_v2/compare/compare.mp4)、[純 LQR](sim/rl/runs/ppo_v2/eval_lqr/eval.mp4)、[純 RL](sim/rl/runs/ppo_v2/eval/eval.mp4)。
+完整曲線、逐段比較、扭力表、解讀與踩坑紀錄見 [sim/rl/README.md](sim/rl/README.md)；影片：[並排](sim/rl/runs/rl_v1_walk/compare/compare.mp4)、[純 LQR](sim/rl/runs/rl_v1_walk/eval_lqr/eval.mp4)、[純 RL](sim/rl/runs/rl_v1_walk/eval/eval.mp4)。
+
+### 耐推 / 自平衡測試：RL 強項 vs LQR 限制（`bench.py`）
+
+15 種擾動逐級加大、每級 5 次（≥ 4 次沒倒才算過）。「LQR 實機」= 重心用標稱質量、速度用輪編碼器（實機拿得到的資訊）。左 LQR 實機、右 RL v1：
+
+![bench](sim/rl/runs/bench/lqr_real_vs_rl_v1/highlight.gif)
+
+| 場景 | LQR 實機 | RL v1 | 誰強 / 為什麼 |
+|---|---|---|---|
+| 前 / 後推 0.2 s | **250 N** | 200 N | LQR：前後平衡是它的設計主軸 |
+| 側推 0.2 s | 150 N | **200 N** | RL：LQR 沒有側向迴路、腿鎖死 |
+| 台階下 | 7.5 cm | **30 cm** | RL：輪子離地時 LQR 的輪編碼器速度錯誤 |
+| IMU 俯仰偏移 | 2° | **6°** | RL：LQR 把偏移當成真的傾斜而一路漂走 |
+| 撞擊 / 負重 20 kg / 落下 60 cm / 低摩擦 μ0.1 / 延遲 18 ms | 相同 | 相同 | — |
+| 台階上 | 2 cm | 1 cm | 都不行（盲走、沒有跳）→ rl_v2_jump |
+
+完整 15 場景表、長條圖、並排影片：[sim/rl/README.md](sim/rl/README.md)、[bench.mp4](sim/rl/runs/bench/lqr_real_vs_rl_v1/bench.mp4)
 
 ```bash
 cd sim/rl
-python bc_pretrain.py --name ppo_v2 --iters 8                          # LQR 示範 → BC + DAgger (~15 分)
-python train.py --name ppo_v2 --init runs/ppo_v2/model_bc.zip --steps 6e6   # PPO 微調, 16 環境 / 4 子行程, 約 1000 步/秒
-python evaluate.py --run ppo_v2 --video                               # 固定指令序列評估 → eval/*.png、summary.json、mp4/gif
+python bc_pretrain.py --name rl_v1_walk --iters 8                          # LQR 示範 → BC + DAgger (~15 分)
+python train.py --name rl_v1_walk --init runs/rl_v1_walk/model_bc.zip --steps 6e6   # PPO 微調, 16 環境 / 4 子行程, 約 1000 步/秒
+python evaluate.py --run rl_v1_walk --video                               # 固定指令序列評估 → eval/*.png、summary.json、mp4/gif
+python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --video     # 耐推測試 + 並排影片
+python train.py --name rl_v2_jump --task jump --stairs 0.3 --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --leg-std 0.25 --steps 20e6
 python motor_model.py                   # 馬達模型自我檢查
 ```
 
@@ -171,7 +197,9 @@ python terrain_demo.py             # 坡道 / 減速丘 / 台階
 - [x] URDF / MJCF 自動產生；LQR 平衡、停靠 / 起身、地形模擬
 - [x] Blender 擬真渲染、設計說明書 PDF
 - [x] 電路規劃（PDB-S、CAN、BMS、實測計畫）
-- [x] RL 環境 + 馬達電流模型 + PPO 速度追蹤（前後 / 轉向）
+- [x] RL 環境 + 馬達電流模型 + PPO 速度追蹤（前後 / 轉向）= rl_v1_walk
+- [x] 耐推 / 自平衡測試平台（15 種擾動，LQR 理想 / 實機 vs RL）
+- [ ] rl_v2_jump：指令式跳躍 + 跳上台階（訓練中）
 - [ ] 電池 + CAN BMS 選型 → 更新 CAD 外框
 - [ ] 電源供應器實測電流 → 分電板定版
 - [ ] 實機控制骨架（CAN 驅動、IMU、看門狗）→ 吊架測試 → 實機平衡

@@ -68,10 +68,12 @@ _K = np.array([m.tau_rated / (m.w_noload - m.w_rated) for m in MOTORS])
 _W0 = np.array([m.w_noload for m in MOTORS])
 
 
-def clip_torque(tau_cmd, w, scale=1.0):
-    """依每顆馬達的扭力-轉速曲線限制扭力 (6 維向量; scale = 扭力上限縮放, 用於 domain randomization)"""
-    lim_m = np.minimum(np.maximum(_K * (_W0 - np.abs(w)), 0.0), _TPEAK)
-    lim = np.where(tau_cmd * w > 0, lim_m, _TPEAK) * scale
+def clip_torque(tau_cmd, w, scale=1.0, peak_frac=1.0):
+    """依每顆馬達的扭力-轉速曲線限制扭力 (6 維向量; scale = 扭力上限縮放, 用於 domain randomization;
+    peak_frac = 峰值扭力使用上限, 例如 0.8 → RS04 最多 96 N·m、RS03 最多 48 N·m, 留餘裕避免過熱)"""
+    tp = _TPEAK * peak_frac
+    lim_m = np.minimum(np.maximum(_K * (_W0 - np.abs(w)), 0.0), tp)
+    lim = np.where(tau_cmd * w > 0, lim_m, tp) * scale
     return np.minimum(np.maximum(tau_cmd, -lim), lim)
 
 

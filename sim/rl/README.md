@@ -1,22 +1,41 @@
-# RL 速度追蹤策略（前進 / 後退 / 左轉 / 右轉）
+# RL 策略（雙足輪式 v1）
 
 MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，所以用多行程 CPU 訓練。
+所有策略都是**盲的**：只看 IMU + 馬達回授 + 指令，沒有地形感知；地形 / 推擾都當作擾動。
+
+## 版本
+
+命名規則：**`rl_v<N>_<貢獻>`** = 正式版本，只有帶來新能力或明確進步才開新版本；**`exp_<內容>`** = 實驗（有參考價值但不是版本）；沒有貢獻的實驗放 `runs/_archive/`（不上傳）。
+
+| 版本 | 資料夾 | 貢獻 | 來源 | 狀態 |
+|---|---|---|---|---|
+| **rl_v1_walk** | `runs/rl_v1_walk/` | 速度追蹤（前後 / 轉向）+ 自平衡；LQR 示範 → BC + DAgger → PPO | — | ✅ 正式 |
+| **rl_v2_jump** | `runs/rl_v2_jump/` | 指令式跳躍（3–12 cm）+ 跳上台階；峰值扭力 80 % 硬限制 + 馬達熱代理懲罰 | rl_v1_walk | 🔄 訓練中 |
+
+| 實驗 | 內容 | 結論 |
+|---|---|---|
+| exp_peak_penalty（未上傳） | 獎勵加電流峰值 / 扭力變化率懲罰 | ❌ 峰值沒降（34.5 A vs rl_v1 27.8 A），不成為版本 |
+| `exp_hard` | 強化隨機化：300 N 推、撞擊 1.5 m/s、落下、負重 +8 kg、延遲 0–10 ms、IMU 偏移、地形障礙 | ⚠️ 互有輸贏：IMU 偏移 6° → 9°、單輪凸塊 4 → 7 cm 變好；撞擊 2.75 → 2.25 m/s、側推 200 → 150 N、斜坡、速度追蹤變差 → 不成為版本 |
 
 ## 檔案
 
 | 檔案 | 內容 |
 |---|---|
-| `motor_model.py` | RobStride RS04 / RS03 致動器模型：扭力-轉速限制、相電流、母線電流 / 功率估算 |
-| `biped_env.py` | gymnasium 環境：觀測、動作、獎勵、domain randomization、終止條件、每步電流紀錄 |
+| `motor_model.py` | RobStride RS04 / RS03 致動器模型：扭力-轉速限制（可設峰值使用比例）、相電流、母線電流 / 功率估算 |
+| `biped_env.py` | 走路環境：觀測、動作、獎勵、domain randomization、地形障礙、終止條件、每步電流紀錄 |
+| `jump_env.py` | 跳躍 / 台階環境（繼承走路環境，加跳躍指令、熱代理、80 % 扭力限制、台階） |
 | `expert.py` | LQR 示範控制器（`sim/mujoco` 的 LQR）轉成環境動作空間 |
 | `bc_pretrain.py` | 行為複製 + DAgger：用 LQR 示範初始化策略網路 |
-| `train.py` | PPO 訓練（從零或從 BC 微調） |
+| `train.py` | PPO 訓練（從零、從 BC 微調、續訓、或移植到不同觀測維度的新任務） |
 | `vec_env.py` | 一個子行程跑多個環境的 VecEnv（Windows 行程間通訊延遲大，批次傳比較快） |
 | `evaluate.py` | 固定指令序列評估：速度追蹤、扭力、相電流、每腿母線電流 → 圖 + CSV + JSON + 影片（`--expert` 改跑 LQR） |
 | `compare.py` | LQR vs RL 逐段比較（穩定時間、穩態誤差、耗能、電流）+ 疊圖 + 左右並排影片 |
-| `runs/<name>/` | `model_last.zip`（策略）、`vecnorm.pkl`（觀測正規化）、`progress.csv`、`eval/` |
+| `bench.py` | 耐推 / 自平衡測試：15 種擾動逐級加大、每級 5 次，找出各控制器極限 → 表格 + 長條圖 + 並排影片 / 精華 GIF |
+| `runs/<版本>/` | `model_last.zip`（策略）、`vecnorm.pkl`（觀測正規化）、`env_cfg.json`、`progress.csv`、`eval/` |
 
-## 環境設計
+## rl_v1_walk：速度追蹤 + 自平衡
+
+### 環境設計
 
 **指令**：vx ∈ [−1, 1] m/s（前 / 後）、wz ∈ [−1.5, 1.5] rad/s（左 / 右轉），每 5 s 重抽；15 % 靜止、20 % 只前後、15 % 原地轉。
 
@@ -61,7 +80,7 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 
 **Domain randomization**：機身 −2..+4 kg、地面摩擦 0.5–1.25、腿 kp/kd ±15 %、輪 kd ±15 %、扭力上限 85–100 %、每 4–8 s 隨機推擾（±0.6 m/s）、IMU / 編碼器雜訊、初始朝向與速度。
 
-## 訓練流程
+### 訓練流程
 
 輪式倒單擺一開始 < 1 s 就倒，PPO 從零學平衡在 16 個 CPU 環境上很慢（實測 0.2M 步後平均存活仍只有 ~1 s）。
 所以採 **LQR 示範 → 行為複製 + DAgger → PPO 微調**：
@@ -72,17 +91,17 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 3. 最後得到的是**單一神經網路策略**（不需要 LQR 在線）。
 
 ```bash
-python bc_pretrain.py --name ppo_v2 --iters 8
-python train.py --name ppo_v2 --init runs/ppo_v2/model_bc.zip --steps 6e6
-python evaluate.py --run ppo_v2 --video
-python evaluate.py --run ppo_v2 --expert --out runs/ppo_v2/eval_lqr   # LQR 基準
+python bc_pretrain.py --name rl_v1_walk --iters 8
+python train.py --name rl_v1_walk --init runs/rl_v1_walk/model_bc.zip --steps 6e6
+python evaluate.py --run rl_v1_walk --video
+python evaluate.py --run rl_v1_walk --expert --out runs/rl_v1_walk/eval_lqr   # LQR 基準
 ```
 
-## 結果（`runs/ppo_v2`，BC + 6M 步 PPO，CPU 約 1.5 小時）
+### 結果（BC + 6M 步 PPO，CPU 約 1.5 小時）
 
-![eval](runs/ppo_v2/eval/eval_small.gif)
+![eval](runs/rl_v1_walk/eval/eval_small.gif)
 
-固定 37 s 指令序列（站立 → 前進 0.5 / 1.0 → 停 → 後退 0.6 → 原地左 / 右轉 → 前進 + 左 / 右轉 → 停），無隨機化、無推擾。完整影片：[eval.mp4](runs/ppo_v2/eval/eval.mp4)
+固定 37 s 指令序列（站立 → 前進 0.5 / 1.0 → 停 → 後退 0.6 → 原地左 / 右轉 → 前進 + 左 / 右轉 → 停），無隨機化、無推擾。完整影片：[eval.mp4](runs/rl_v1_walk/eval/eval.mp4)
 
 | | LQR 基準 | BC（只模仿） | **PPO 微調後（最終）** |
 |---|---|---|---|
@@ -96,18 +115,40 @@ python evaluate.py --run ppo_v2 --expert --out runs/ppo_v2/eval_lqr   # LQR 基�
 
 訓練中（含隨機化、推擾）：6M 步時跌倒率 0、每腿平均電流 4.5–5 A。
 
-![tracking](runs/ppo_v2/eval/tracking.png)
-![currents](runs/ppo_v2/eval/currents.png)
+![tracking](runs/rl_v1_walk/eval/tracking.png)
+![currents](runs/rl_v1_walk/eval/currents.png)
+
+### 基準控制器 LQR 是怎麼控制 6 顆馬達的？
+
+LQR 不是一次控制 6 顆，而是**拆成三個獨立迴路**（`sim/mujoco/wip_ctrl.py`、`expert.py`）：
+
+| 迴路 | 馬達 | 控制律 | 作用 |
+|---|---|---|---|
+| ① 平衡 + 前後 | 兩輪 RS03 | 4 狀態 LQR：u = −K·[位置誤差, 傾角 φ, 速度誤差, φ̇] → 兩輪**總扭力** T | 把整機當「輪軸上的倒單擺」，輪子前後跑撐住重心 |
+| ② 轉向 | 兩輪 RS03 | 比例 Ty = 25·(ωz目標 − ωz) | 左輪 T/2 − Ty/2、右輪 T/2 + Ty/2 |
+| ③ 腿姿 | 4 顆 RS04 | 各關節 PD（kp 400、kd 10）+ 積分補重力 | 把腿**鎖成固定站姿**（髖高 550 mm），只負責撐重 |
+
+迴路 ① 的設計：腿鎖住後整機 = 輪子 + 一根剛體擺。從 MuJoCo 模型算出擺長 l（輪軸→重心）、機身質量 / 轉動慣量、輪慣量，寫出線性化方程、解 Riccati 得 K。腿高不同擺長不同，所以在 450–650 mm 算 12 組 K 依髖高內插（增益排程 `GainSchedule`）。
+
+**這個拆法的限制**
+
+- **腿是被動的**：只鎖姿勢，不會主動彎曲吸收衝擊或移重心；平衡全靠輪。
+- **線性化**：K 在「直立、慢速」附近算的；大傾角、高速、扭力飽和時模型失準。
+- **要知道重心**：負重、IMU 零點偏移會讓 φ 算錯，機器人會一直往一邊漂。
+- **三個迴路各做各的**：急轉 + 被推同時發生時沒有協調。
+- **實機上速度來自輪編碼器**：輪子打滑或離地（下台階、落下）時速度估計就錯。
+
+RL 則是一個網路同時輸出 6 顆馬達的目標，腿和輪可以協調；但只有在**訓練時遇過**的擾動才會學會應對（見下方耐推測試）。
 
 ### LQR vs RL：RL 到底變好了什麼？
 
 同一個模型、同一組指令、同樣的扭力-轉速限制。左 LQR、右 RL：
 
-![compare](runs/ppo_v2/compare/compare_small.gif)
+![compare](runs/rl_v1_walk/compare/compare_small.gif)
 
-完整影片：[並排 compare.mp4](runs/ppo_v2/compare/compare.mp4)、[純 LQR](runs/ppo_v2/eval_lqr/eval.mp4)、[純 RL](runs/ppo_v2/eval/eval.mp4)；數據 `python compare.py --run ppo_v2` → [compare.json](runs/ppo_v2/compare/compare.json)
+完整影片：[並排 compare.mp4](runs/rl_v1_walk/compare/compare.mp4)、[純 LQR](runs/rl_v1_walk/eval_lqr/eval.mp4)、[純 RL](runs/rl_v1_walk/eval/eval.mp4)；數據 `python compare.py --run rl_v1_walk` → [compare.json](runs/rl_v1_walk/compare/compare.json)
 
-![compare](runs/ppo_v2/compare/compare.png)
+![compare](runs/rl_v1_walk/compare/compare.png)
 
 **逐段比較**（穩定時間 = 誤差此後一直在階躍 ±10 % 內；穩態誤差 = 段落最後 1 s 平均）
 
@@ -174,3 +215,81 @@ python evaluate.py --run ppo_v2 --expert --out runs/ppo_v2/eval_lqr   # LQR 基�
 2. BC 初始化後 PPO 一開始就崩（策略凍結也退化）→ VecNormalize 的觀測 mean/var 仍在更新，要凍結。
 3. 策略靜止時漂 0.2–0.35 m/s、1 m/s 只跑到 0.4 → 觀測缺前進速度與速度誤差積分（LQR 靠它），補上。
 4. PPO 拿追蹤換其他懲罰 → exp 追蹤核在大誤差時沒梯度，加線性追蹤懲罰。
+
+## 耐推 / 自平衡測試：RL 的強項與 LQR 的限制（`bench.py`）
+
+15 種擾動逐級加大，**每個等級跑 5 次**（擾動時間點錯開 0–0.4 s、換感測雜訊種子），**≥ 4 次沒倒才算通過**，表中是通過的最高等級。
+所有控制器都是盲的；LQR 用扭力模式（輪扭力只受 RS03 扭力-轉速曲線限制，不受 RL 動作空間限制）。
+
+- **LQR 理想**：直接讀模擬的真實重心與速度 = 完美狀態估測，是 LQR 的理論上限。
+- **LQR 實機**：實機拿得到的資訊——重心用標稱質量推算（不知道負重）、速度用輪編碼器 × 半徑（輪子打滑 / 離地時會錯）。**跟 RL 公平比較看這一欄。**
+
+```bash
+python bench.py --models lqr lqr_real runs/rl_v1_walk/model_last.zip runs/exp_hard/model_last.zip \
+    --names "LQR 理想" "LQR 實機" "RL v1 走路" "實驗 exp_hard" --tag lqr_vs_rl
+python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --names "LQR 實機" "RL v1 走路" --tag lqr_real_vs_rl_v1 --video
+```
+
+精華（左 LQR 實機、右 RL v1 走路；前推 250 N → 側推 200 N → 台階下 15 cm → IMU 偏移 5°）：
+
+![highlight](runs/bench/lqr_real_vs_rl_v1/highlight.gif)
+
+完整 15 個場景並排影片：[bench.mp4](runs/bench/lqr_real_vs_rl_v1/bench.mp4)（每個場景挑兩者結果不同的最低等級）
+
+| 場景 | 單位 | LQR 理想 | LQR 實機 | **RL v1 走路** | 實驗 exp_hard |
+|---|---|---|---|---|---|
+| 前推 (0.2 s) | N | 250 | **250** | 200 | 200 |
+| 後推 (0.2 s) | N | 250 | **250** | 200 | 200 |
+| 側推 (0.2 s) | N | 150 | 150 | **200** | 150 |
+| 行進中迎面推 | N | 300 | **300** | 250 | 200 |
+| 撞擊（瞬間速度） | m/s | ≥ 3.0 | 2.75 | 2.75 | 2.25 |
+| 負重 | kg | ≥ 20 | ≥ 20 | ≥ 20 | ≥ 20 |
+| 落下 | cm | ≥ 60 | ≥ 60 | ≥ 60 | ≥ 60 |
+| 凸塊（雙輪） | cm | 4 | 4 | 4 | 5 |
+| 凸塊（單輪） | cm | 6 | **6** | 4 | 7 |
+| 台階下 | cm | ≥ 35 | 7.5 | **30** | 32.5 |
+| 台階上 | cm | 2 | 2 | 1 | 2 |
+| 斜坡上行 | ° | 5 | 2.5 | 2.5 | < 2.5 |
+| 低摩擦（急加減速） | μ | ≥ 0.1 | ≥ 0.1 | ≥ 0.1 | ≥ 0.1 |
+| 致動延遲 + 推 100 N | ms | 18 | 18 | 18 | 18 |
+| IMU 俯仰偏移 | ° | 2 | 2 | **6** | 9 |
+
+![bench](runs/bench/lqr_vs_rl/bench.png)
+
+**RL 的強項（= LQR 的結構限制）**
+
+- **感測出錯時還站得住**：下台階時輪子短暫離地，LQR 實機的速度（輪編碼器）瞬間錯誤 → 7.5 cm 就倒；RL 撐到 30 cm。IMU 零點偏 3° LQR 就把它當成真的傾斜、一路往前漂；RL 到 6°（exp_hard 9°）。
+- **側推**：LQR 沒有側向（滾轉）迴路、腿鎖成固定姿勢，側推只能硬吃（150 N）；RL 的腿可以動，撐到 200 N。
+- **沒有模型也能用**：RL 沒用到重心、質量、擺長這些模型參數，負重 20 kg 照樣站。
+
+**LQR 的強項（誠實列出）**
+
+- **前後推、撞擊**：前後方向是 LQR 的設計主軸（最佳化過的 4 狀態增益 + 扭力模式能把 RS03 扭力全部用上），比 RL 多撐 50 N。
+- **可預測**：每次都一樣、可分析穩定裕度；RL 的極限只能靠測試找。
+
+**兩者都不行的**：台階上 ≥ 3 cm、斜坡 > 5°——輪子撞到踢面時需要很大的水平力（3 cm 台階約 0.5 倍體重），平衡控制器必須先大幅前傾才推得上去，但盲走時它只把撞擊當成「被往後推」而退開；兩者也都沒有「抬腿 / 跳」的動作。這正是 rl_v2_jump 要補的。
+
+## rl_v2_jump：指令式跳躍 + 跳上台階（訓練中）
+
+**任務**：上層（操作員，或之後的台階偵測）給「跳 h 公分」的指令，策略負責蹲 → 蹬 → 飛 → 落地站穩；仍然看不到地形。
+台階回合（30 %）：前方擺 1–4 階、高 3–10 cm、深 0.7–1.0 m，往前開，輪子前緣離踢面 0.15–0.35 m 時自動下「跳 踢面高 + 3 cm」指令（模擬台階偵測）。
+
+**馬達使用限制**
+
+| 限制 | 做法 |
+|---|---|
+| 峰值扭力只用 80 %（RS04 96 N·m、RS03 48 N·m） | `motor_model.clip_torque(peak_frac=0.8)` 硬限制，模擬裡永遠超不過 |
+| 平常運轉在額定內（避免過熱） | 熱代理：每顆馬達扭力² 做 1 s 指數平均，RMS 超過額定就罰 −2·Σ(RMS/額定 − 1)² |
+| 跳躍時母線電流 | 一定超過每腿 15 A 保險絲 → 不罰，但記錄峰值給分電板選型 |
+
+**物理可行性**（開環全力蹬腿，`peak_frac` 0.8）：從髖高 395 mm 蹲姿蹬到 600 mm → 輪子離地 13.7 cm；蹲到 360 mm → 15.1 cm（100 % 扭力時 18.8 / 20.8 cm）。所以跳躍指令範圍定 3–12 cm、台階 ≤ 10 cm。
+
+**注意：腿的熱餘裕本來就不多**——rl_v1_walk 平地站立 / 行駛時髖、膝扭力 RMS 已是 RS04 額定的 **72–85 %**（約 30 N·m，蹲在 550 mm 撐 31.7 kg），輪只有 1–5 %。跳躍會再往上加，所以熱代理懲罰會逼策略在不跳的時候盡量省力；硬體上若要常跳，建議加重力補償彈簧或站高一點。
+
+**觀測** = 走路 26 維 + [h指令 / 12 cm、跳躍窗口進度 0–1]；**從 rl_v1_walk 移植**：舊權重照抄、新輸入欄權重補 0，所以一開始行為與 rl_v1_walk 完全相同，平衡能力不用重學。
+
+**獎勵（跳躍窗口 1.5 s 內）**：放掉髖高 / 垂直速度 / 姿勢懲罰；離地前機身上升速度 +0.5·vz（引導）；離地時 +1·min(離地高度, h)/h；結束時頂點獎 +10·exp(−((最高離地 − h)/3 cm)²)，沒跳 −3；沒指令卻跳起來 −1。
+
+```bash
+python train.py --name rl_v2_jump --task jump --stairs 0.3 --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --leg-std 0.25 --steps 20e6
+```

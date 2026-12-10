@@ -2,12 +2,17 @@
 
     python train.py                       # 預設 30M 步, 16 個環境 / 4 個子行程
     python train.py --steps 5e6 --envs 8  # 快速試跑
-    python train.py --resume runs/ppo_v1/model_last.zip
+    python train.py --name rl_dev --resume runs/rl_v1_walk/model_last.zip
+    python train.py --name exp_hard --resume runs/_archive/exp_peak_penalty/model_last.zip --terrain --hard --a-wheel 24 --steps 6e6
+    python train.py --name rl_v2_jump --task jump --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --steps 20e6
+        (跳躍: 觀測 26 → 28 維, 從走路策略移植權重, 新輸入的權重補 0 → 一開始行為跟走路策略完全一樣)
 
 輸出 runs/<name>/: model_last.zip、vecnorm.pkl、checkpoints/、progress.csv (每輪 rollout 的獎勵分項、電流、跌倒率)
 """
 import argparse
 import csv
+import json
+import math
 import os
 import time
 
@@ -22,11 +27,57 @@ from vec_env import BatchedSubprocVecEnv
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def make_env(rank, seed):
+def make_env(rank, seed, cfg):
     def _f():
+        c = dict(cfg)
+        if c.pop("task", "walk") == "jump":
+            from jump_env import JumpEnv
+            c.pop("terrain", None), c.pop("hard", None)
+            return JumpEnv(seed=seed + rank, **c)
+        c.pop("stairs", None)
         from biped_env import BipedWheelEnv
-        return BipedWheelEnv(seed=seed + rank)
+        return BipedWheelEnv(seed=seed + rank, **c)
     return _f
+
+
+def transplant(src_path, venv, model_kw, seed):
+    """觀測維度變大時 (走路 26 → 跳躍 28): 建新模型, 舊權重照抄, 第一層多出來的輸入欄補 0;
+    觀測正規化也照抄 (新維度 mean 0 / var 1)。移植後策略行為與來源完全相同。"""
+    import pickle
+    old = PPO.load(src_path, device="cpu")
+    model = PPO("MlpPolicy", venv, **model_kw, seed=seed, device="cpu", verbose=0)
+    sd_new = model.policy.state_dict()
+    for k, v in old.policy.state_dict().items():
+        if sd_new[k].shape == v.shape:
+            sd_new[k] = v.clone()
+        else:
+            w = torch.zeros_like(sd_new[k])
+            w[:, :v.shape[1]] = v
+            sd_new[k] = w
+    model.policy.load_state_dict(sd_new)
+    with open(os.path.join(os.path.dirname(os.path.abspath(src_path)), "vecnorm.pkl"), "rb") as f:
+        vo = pickle.load(f)
+    n = vo.obs_rms.mean.shape[0]
+    venv.obs_rms.mean[:n], venv.obs_rms.var[:n] = vo.obs_rms.mean, vo.obs_rms.var
+    venv.obs_rms.mean[n:], venv.obs_rms.var[n:] = 0.0, 1.0
+    venv.obs_rms.count = vo.obs_rms.count
+    venv.ret_rms = vo.ret_rms
+    return model
+
+
+# 觀測裡「上一個動作」的輪分量位置 (重力3 + 陀螺3 + 腿角4 + 腿速4 + 輪速2 = 16, 再 +2 / +5)
+OBS_LAST_A_WHEEL = [18, 21]
+
+
+def rescale_wheel(model, venv, k):
+    """輪動作尺度從 A 改成 A/k 時, 把網路輸出 ×k、觀測中的上一個動作也 ×k → 策略行為完全不變"""
+    an = model.policy.action_net
+    with torch.no_grad():
+        an.weight[[2, 5]] *= k
+        an.bias[[2, 5]] *= k
+        model.policy.log_std[[2, 5]] += math.log(k)
+    venv.obs_rms.mean[OBS_LAST_A_WHEEL] *= k
+    venv.obs_rms.var[OBS_LAST_A_WHEEL] *= k * k
 
 
 class LogCB(BaseCallback):
@@ -80,6 +131,10 @@ class LogCB(BaseCallback):
                    fall_rate=np.mean([float(e["fell"]) for e in self.ep]),
                    i_leg_mean=np.mean([e["i_leg_mean"].mean() for e in self.ep]),
                    i_leg_peak=np.max([e["i_leg_peak"].max() for e in self.ep]))
+        if "jumps" in self.ep[0]:
+            je = [e["jump_err"] for e in self.ep if e["jumps"] and not np.isnan(e["jump_err"])]
+            row["jumps_per_ep"] = np.mean([e["jumps"] for e in self.ep])
+            row["jump_err_cm"] = 100 * np.mean(je) if je else float("nan")
         for k, v in self.rsum.items():
             row["r_" + k] = v / max(1, self.nstep)
         if self.w is None:
@@ -90,7 +145,9 @@ class LogCB(BaseCallback):
         self.f.flush()
         print(f"[{row['minutes']:6.1f} min] {row['steps']/1e6:6.2f}M  ep_len {row['ep_len']:6.1f}  fall {row['fall_rate']:.2f}  "
               f"vx {row.get('r_track_vx', 0):.2f}/2  wz {row.get('r_track_wz', 0):.2f}/1  "
-              f"I_leg 平均 {row['i_leg_mean']:.2f} A 峰值 {row['i_leg_peak']:.1f} A", flush=True)
+              f"I_leg 平均 {row['i_leg_mean']:.2f} A 峰值 {row['i_leg_peak']:.1f} A"
+              + (f"  跳 {row['jumps_per_ep']:.1f}/回合 誤差 {row['jump_err_cm']:.1f} cm 頂點獎 {row.get('r_jump_apex', 0):.3f}"
+                 if "jumps_per_ep" in row else ""), flush=True)
         self.ep, self.rsum, self.nstep = [], {}, 0
 
 
@@ -99,20 +156,46 @@ def main():
     ap.add_argument("--steps", type=float, default=30e6)
     ap.add_argument("--envs", type=int, default=16)
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--name", default="ppo_v1")
+    ap.add_argument("--name", default="rl_dev")
     ap.add_argument("--resume", default=None)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--init", default=None, help="從 BC 預訓練模型開始微調 (bc_pretrain.py 的 model_bc.zip)")
-    ap.add_argument("--warmup", type=int, default=15, help="微調前 N 輪只訓練價值網路 (策略凍結)")
+    ap.add_argument("--warmup", type=int, default=None,
+                    help="前 N 輪只訓練價值網路 (策略凍結); 預設 --init 15 輪、--resume 0 輪")
+    ap.add_argument("--terrain", action="store_true", help="隨機障礙物 (凸塊 / 台階 / 斜坡)")
+    ap.add_argument("--hard", action="store_true", help="強化隨機化: 大推擾、落下、負重、延遲、IMU 偏移")
+    ap.add_argument("--a-wheel", type=float, default=None, help="輪動作尺度 rad/s (預設沿用來源模型)")
+    ap.add_argument("--task", default="walk", choices=["walk", "jump"])
+    ap.add_argument("--stairs", type=float, default=0.0, help="跳躍任務: 擺台階的回合比例")
+    ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
     a = ap.parse_args()
     out = os.path.join(HERE, "runs", a.name)
     os.makedirs(os.path.join(out, "checkpoints"), exist_ok=True)
     torch.set_num_threads(2)
 
-    venv = BatchedSubprocVecEnv([make_env(i, a.seed * 1000) for i in range(a.envs)], a.workers)
+    from biped_env import A_WHEEL, load_cfg
+    src = a.resume or a.init
+    a_wheel_old = load_cfg(os.path.dirname(os.path.abspath(src))).get("a_wheel", A_WHEEL) if src else A_WHEEL
+    a_wheel = a.a_wheel or a_wheel_old
+    cfg = dict(terrain=a.terrain, hard=a.hard, a_wheel=a_wheel)
+    if a.task == "jump":
+        cfg = dict(task="jump", stairs=a.stairs, a_wheel=a_wheel)
+    with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=1)
+    print("環境設定", cfg, flush=True)
+
+    venv = BatchedSubprocVecEnv([make_env(i, a.seed * 1000, cfg) for i in range(a.envs)], a.workers)
     venv = VecMonitor(venv)
     vn_path = os.path.join(out, "vecnorm.pkl")
-    if (a.resume or a.init) and os.path.exists(vn_path):
+    src_vn = os.path.join(os.path.dirname(os.path.abspath(src)), "vecnorm.pkl") if src else None
+    n_obs = venv.observation_space.shape[0]
+    n_src = PPO.load(src, device="cpu").observation_space.shape[0] if src else n_obs
+    if src and n_src == n_obs and os.path.exists(src_vn) and not os.path.exists(vn_path):
+        import shutil
+        shutil.copy(src_vn, vn_path)                 # 續訓: 沿用來源的觀測正規化
+    if src and n_src != n_obs:
+        venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.99)   # transplant() 會填入
+    elif src and os.path.exists(vn_path):
         venv = VecNormalize.load(vn_path, venv)
         venv.training, venv.norm_reward = True, True
         if a.init:
@@ -122,8 +205,27 @@ def main():
     else:
         venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.99)
 
-    if a.resume:
+    if a.resume and n_src != n_obs:
+        model = transplant(a.resume, venv, dict(
+            n_steps=512, batch_size=2048, n_epochs=5, learning_rate=2e-4, gamma=0.99, gae_lambda=0.95,
+            clip_range=0.2, ent_coef=0.001, vf_coef=0.5, max_grad_norm=1.0, target_kl=0.03,
+            policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]), activation_fn=torch.nn.ELU)),
+            a.seed)
+        print(f"觀測 {n_src} → {n_obs} 維, 已移植權重 (新輸入補 0)", flush=True)
+        if a_wheel != a_wheel_old:
+            rescale_wheel(model, venv, a_wheel_old / a_wheel)
+            print(f"輪動作尺度 {a_wheel_old} → {a_wheel} rad/s, 已換算網路輸出與觀測正規化", flush=True)
+        if a.leg_std:
+            with torch.no_grad():
+                ls = model.policy.log_std
+                for i in (0, 1, 3, 4):
+                    ls[i] = max(float(ls[i]), math.log(a.leg_std))
+            print("腿探索 std", np.exp(model.policy.log_std.detach().numpy()).round(3), flush=True)
+    elif a.resume:
         model = PPO.load(a.resume, env=venv, device="cpu")
+        if a_wheel != a_wheel_old:
+            rescale_wheel(model, venv, a_wheel_old / a_wheel)
+            print(f"輪動作尺度 {a_wheel_old} → {a_wheel} rad/s, 已換算網路輸出與觀測正規化", flush=True)
     elif a.init:
         # BC 初始化: 小學習率 + 小 clip, 先凍結策略只練價值網路, 避免一開始就把會平衡的策略洗掉
         model = PPO("MlpPolicy", venv, n_steps=512, batch_size=2048, n_epochs=5, learning_rate=1e-4,
@@ -141,8 +243,10 @@ def main():
                     policy_kwargs=dict(net_arch=dict(pi=[256, 128, 64], vf=[256, 128, 64]),
                                        activation_fn=torch.nn.ELU, log_std_init=-1.0),
                     seed=a.seed, device="cpu", verbose=0)
-    cb = LogCB(out, save_every=1_000_000, warmup=a.warmup if a.init else 0, append=a.resume is not None)
-    model.learn(total_timesteps=int(a.steps), callback=cb, reset_num_timesteps=a.resume is None)
+    fresh = a.resume is None or n_src != n_obs
+    cb = LogCB(out, save_every=1_000_000, warmup=a.warmup if a.warmup is not None else (15 if a.init or n_src != n_obs else 0),
+               append=not fresh)
+    model.learn(total_timesteps=int(a.steps), callback=cb, reset_num_timesteps=fresh)
     model.save(os.path.join(out, "model_last"))
     venv.save(vn_path)
     print("done ->", out)

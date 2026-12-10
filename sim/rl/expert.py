@@ -20,8 +20,9 @@ LEG_KI = 0.8          # rad / (rad·s); 3.0 會積分飽和把腿撐直、輪子
 
 
 class LQRExpert:
-    def __init__(self, env):
+    def __init__(self, env, state_fn=None):
         self.env = env
+        self.state_fn = state_fn or state      # bench.py 可換成「實機感測」版本
         gs = GainSchedule(env.m)
         self.K = gs(be.H_NOM)
         self.reset()
@@ -32,7 +33,8 @@ class LQRExpert:
     def act(self):
         env = self.env
         m, d = env.m, env.d
-        phi, xd, phid, yaw, yawd = state(m, d)
+        phi, xd, phid, yaw, yawd = self.state_fn(m, d)
+        phi += env.imu_bias          # 測試 IMU 偏移時, LQR 的傾角也一樣偏 (公平比較)
         dt = be.DT_PHYS * be.DECIM
         v_ref, w_ref = env.cmd
         # 位置誤差用環境裡的 x_err (同一個量也在策略觀測中, 示範控制器沒有隱藏狀態, BC 才學得起來)
@@ -46,8 +48,11 @@ class LQRExpert:
         q, _, _ = env._motor_state()
         self.leg_i = np.clip(self.leg_i + LEG_KI * dt * (env.q0 - q), -0.45, 0.45)
         a[[0, 1, 3, 4]] = self.leg_i / be.A_LEG
-        a[2] = (wv[0] + tL / kd) / be.A_WHEEL
-        a[5] = (wv[1] + tR / kd) / be.A_WHEEL
+        a[2] = (wv[0] + tL / kd) / env.a_wheel
+        a[5] = (wv[1] + tR / kd) / env.a_wheel
+        if env.wheel_unclipped:      # 扭力模式: 輪不截斷 (環境另外依馬達扭力-轉速曲線限制)
+            a[[0, 1, 3, 4]] = np.clip(a[[0, 1, 3, 4]], -1, 1)
+            return a
         return np.clip(a, -1, 1)
 
 
