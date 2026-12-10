@@ -1,0 +1,226 @@
+<!-- 由 urdf/tools/gen_robot.py 自動產生, 不要手改 -->
+<mujoco model="biped_wheel_v1">
+  <compiler angle="degree" meshdir="../../urdf/meshes" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast"/>
+  <default>
+    <joint axis="0 1 0" damping="0.1" frictionloss="0.2"/>
+    <default class="hip"><joint armature="0.04"/></default>
+    <default class="knee"><joint armature="0.04"/></default>
+    <default class="wheel"><joint armature="0.02" damping="0.02" frictionloss="0.05"/>
+      <geom friction="1.0 0.02 0.002" condim="4" rgba="0.15 0.15 0.15 0.0" group="3"/></default>
+    <default class="visual"><geom type="mesh" contype="0" conaffinity="0" group="2" rgba="0.7 0.72 0.75 1"/></default>
+    <default class="collision"><geom group="3" rgba="0.8 0.2 0.2 0.3"/></default>
+  </default>
+  <asset>
+    <mesh name="RS03_HORN" file="RS03_HORN.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RS03_MAIN" file="RS03_MAIN.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RS04_HORN" file="RS04_HORN.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RS04_MAIN" file="RS04_MAIN.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="bearing_6800_10x19x5" file="bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="bearing_6804_20x32x7" file="bearing_6804_20x32x7.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_panel_fb" file="body_panel_fb.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_panel_front" file="body_panel_front.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_plate_bottom" file="body_plate_bottom.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_plate_top" file="body_plate_top.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_shelf" file="body_shelf.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_side_plate_L" file="body_side_plate_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_side_plate_R" file="body_side_plate_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="bracket_3030_28x28" file="bracket_3030_28x28.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="coupler" file="coupler.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="crank" file="crank.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="crank_R" file="crank_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="disc_rotor_160_6bolt" file="disc_rotor_160_6bolt.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_battery_13S3P" file="env_battery_13S3P.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_can_adapter" file="env_can_adapter.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_dcdc_48v" file="env_dcdc_48v.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_estop" file="env_estop.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_imu" file="env_imu.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="env_jetson_orin_nano" file="env_jetson_orin_nano.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="extrusion_3030_L500" file="extrusion_3030_L500.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="handle_top_120" file="handle_top_120.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hub_disc_front_env" file="hub_disc_front_env.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_shaft" file="knee_shaft.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_shroud_pacf" file="knee_shroud_pacf.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_sleeve_26x20x18.5" file="knee_sleeve_26x20x18.5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_yoke" file="knee_yoke.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_yoke_R" file="knee_yoke_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="pin_A_D10x21" file="pin_A_D10x21.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="pin_B_D10x25" file="pin_B_D10x25.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="rs03_mount_ring" file="rs03_mount_ring.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="rs03_shroud_pacf" file="rs03_shroud_pacf.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="shank" file="shank.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="shank_R" file="shank_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="shim_14x10x1.25" file="shim_14x10x1.25.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="thigh" file="thigh.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="thigh_R" file="thigh_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="tube_al_12x2_L82" file="tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="tube_al_8x1_L59.1" file="tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel_disc_adapter" file="wheel_disc_adapter.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel_rim_406" file="wheel_rim_406.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel_spokes_28" file="wheel_spokes_28.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel_tire_20x1.95" file="wheel_tire_20x1.95.stl" scale="0.001 0.001 0.001"/>
+  </asset>
+  <worldbody>
+    <body name="base_link" pos="0 0 0.588">
+      <freejoint name="root"/>
+      <inertial pos="0.001561 0.000513 0.102549" mass="21.01265" fullinertia="1.189046e+00 6.521529e-01 7.361258e-01 2.619885e-05 6.445993e-03 -1.735205e-03"/>
+      <geom class="visual" mesh="RS04_HORN" pos="0 0.243 0" quat="0.598033 -0.598033 -0.377301 -0.377301"/>
+      <geom class="visual" mesh="crank" pos="0 0.2315 0" quat="0.696898 -0.696898 -0.119723 -0.119723"/>
+      <geom class="visual" mesh="body_shelf" pos="0 0 0.247" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="bracket_3030_28x28" pos="-0.103 0.164 0.247" quat="-0.5 -0.5 0.5 0.5"/>
+      <geom class="visual" mesh="handle_top_120" pos="0 0 0.422" quat="-0.5 -0.5 0.5 0.5"/>
+      <geom class="visual" mesh="env_jetson_orin_nano" pos="0 -0.0005 0.25" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="env_dcdc_48v" pos="0 0.085 0.25" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="env_can_adapter" pos="0 -0.09 0.25" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="env_imu" pos="0.067 0 0.25" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="bracket_3030_28x28" pos="0.103 0.164 0.247" quat="-0.5 -0.5 0.5 0.5"/>
+      <geom class="visual" mesh="bracket_3030_28x28" pos="0.103 -0.164 0.247" quat="0.5 0.5 0.5 0.5"/>
+      <geom class="visual" mesh="bracket_3030_28x28" pos="-0.103 -0.164 0.247" quat="0.5 0.5 0.5 0.5"/>
+      <geom class="visual" mesh="extrusion_3030_L500" pos="0.103 -0.179 0.167" quat="0 0 0 1"/>
+      <geom class="visual" mesh="RS04_MAIN" pos="0 -0.194 0" quat="0.037008 -0.037008 0.706138 0.706138"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.044 -0.282 0.07621" quat="0.000001 -0.000001 0.707107 0.707107"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.085001 -0.282 0.022776" quat="0.000001 -0.000001 0.707107 0.707107"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.07621 -0.282 -0.044" quat="0.000001 -0.000001 0.707107 0.707107"/>
+      <geom class="visual" mesh="body_side_plate_R" pos="0 -0.2 0" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="knee_shroud_pacf" pos="0 0.2 0" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="knee_shroud_pacf" pos="0 -0.282 0" quat="0.000001 -0.000001 0.707107 0.707107"/>
+      <geom class="visual" mesh="extrusion_3030_L500" pos="-0.103 0.179 0.167" quat="0 0 0 1"/>
+      <geom class="visual" mesh="extrusion_3030_L500" pos="-0.103 -0.179 0.167" quat="0 0 0 1"/>
+      <geom class="visual" mesh="extrusion_3030_L500" pos="0.103 0.179 0.167" quat="0 0 0 1"/>
+      <geom class="visual" mesh="body_plate_top" pos="0 0 0.417" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="body_panel_fb" pos="-0.118 0 0" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="body_panel_front" pos="0.118 0 0" quat="0.707107 0.707107 0 0"/>
+      <geom class="visual" mesh="body_plate_bottom" pos="0 0 -0.086" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="env_battery_13S3P" pos="0 0 -0.083" quat="-0.5 -0.5 0.5 0.5"/>
+      <geom class="visual" mesh="body_side_plate_L" pos="0 0.2 0" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="RS04_MAIN" pos="0 0.194 0" quat="0.707107 0.707107 -0 0"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.07621 0.2 -0.044" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.044 0.2 0.07621" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="tube_al_12x2_L82" pos="0.085001 0.2 0.022776" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="knee_yoke" pos="0 0.282 0" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="RS04_MAIN" pos="0 0.243 0" quat="0 -0 0.707107 0.707107"/>
+      <geom class="visual" mesh="env_estop" pos="-0.08 0 0.417" quat="0 0 0.707107 0.707107"/>
+      <geom class="visual" mesh="RS04_HORN" pos="0 -0.243 0" quat="0.622868 0.622868 0.334718 -0.334718"/>
+      <geom class="visual" mesh="RS04_MAIN" pos="0 -0.243 0" quat="-0.037006 -0.037006 0.706138 -0.706138"/>
+      <geom class="visual" mesh="crank_R" pos="0 -0.2315 0" quat="0.697917 -0.697917 -0.113628 -0.113628"/>
+      <geom class="visual" mesh="knee_yoke_R" pos="0 -0.282 0" quat="0.000001 -0.000001 0.707107 0.707107"/>
+      <geom class="collision" type="box" pos="0 0 0.168" size="0.12 0.2 0.254"/>
+      <geom class="collision" type="box" pos="0 0 0.447" size="0.07 0.01 0.025"/>
+      <site name="imu" pos="0.067 0 0.256" size="0.01"/>
+      <body name="thigh_L" pos="0 0.202 0">
+        <joint name="hip_L" class="hip" range="5.000 120.000"/>
+        <inertial pos="-0.008035 0.008602 -0.140173" mass="1.16991" fullinertia="1.884053e-02 1.932051e-02 8.562743e-04 1.413141e-04 1.260871e-04 5.468744e-04"/>
+        <geom class="visual" mesh="knee_sleeve_26x20x18.5" pos="0 0.012 -0.32" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="knee_shaft" pos="0 -0.003 -0.32" quat="0 0 0.707107 0.707107"/>
+        <geom class="visual" mesh="coupler" pos="-0.042244 0.018 0.03522" quat="-0 0 0.707107 0.707107"/>
+        <geom class="visual" mesh="pin_B_D10x25" pos="-0.042244 0.0175 -0.28478" quat="-0.003463 0.003463 0.707098 0.707098"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042244 0.01725 0.03522" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="pin_A_D10x21" pos="-0.042244 0.017 0.03522" quat="-0.003463 0.003463 0.707098 0.707098"/>
+        <geom class="visual" mesh="thigh" pos="-0 0 0" quat="0 0 0.707107 0.707107"/>
+        <geom class="visual" mesh="RS04_HORN" pos="-0 -0.008 0" quat="0.701057 0.701057 0.092296 -0.092296"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042244 0.01725 -0.28478" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="shim_14x10x1.25" pos="-0.042244 0.0289 -0.28478" quat="-0.003463 0.003463 0.707098 0.707098"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042244 0.02375 -0.28478" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042244 0.02375 0.03522" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="collision" type="cylinder" pos="0 0 -0.16" size="0.035 0.15999998678829258"/>
+        <body name="shank_L" pos="0 0.0305 -0.32">
+          <joint name="knee_L" class="knee" range="-157.800 -37.800"/>
+          <inertial pos="0.000229 0.029939 -0.26517" mass="2.03945" fullinertia="2.659285e-02 2.689757e-02 3.082311e-03 4.246419e-06 6.804968e-05 2.658140e-03"/>
+          <geom class="visual" mesh="bearing_6804_20x32x7" pos="0 0 0" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="bearing_6804_20x32x7" pos="0 0.009 0" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="shank" pos="0 0 0" quat="0 -0 0.707107 0.707107"/>
+          <geom class="visual" mesh="rs03_shroud_pacf" pos="-0 0.012 -0.32" quat="0.270598 -0.270598 0.653281 0.653281"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="-0 0.012 -0.378" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="rs03_mount_ring" pos="0 0.0711 -0.32" quat="0 -0 0.707107 0.707107"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="-0.058 0.012 -0.32" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="RS03_MAIN" pos="0 0.0711 -0.32" quat="0.653281 0.653281 0.270598 -0.270598"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="0 0.012 -0.262" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="0.058 0.012 -0.32" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="collision" type="cylinder" pos="0 0 -0.16" size="0.03 0.15999998678829172"/>
+          <body name="wheel_L" pos="0 0.1283 -0.32">
+            <joint name="wheel_L" class="wheel"/>
+            <inertial pos="0 -0.014 -0" mass="2.13227" fullinertia="3.095015e-02 5.923942e-02 3.095014e-02 1.596650e-08 2.837096e-09 2.759860e-08"/>
+            <geom class="visual" mesh="wheel_rim_406" pos="-0 -0.0394 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="wheel_disc_adapter" pos="0 -0.0547 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="wheel_tire_20x1.95" pos="-0 -0.0394 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="wheel_spokes_28" pos="-0 -0.0394 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="disc_rotor_160_6bolt" pos="-0 -0.0412 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="hub_disc_front_env" pos="-0 -0.0394 0" quat="-0.105379 0.105379 0.69921 0.69921"/>
+            <geom class="visual" mesh="RS03_HORN" pos="0 -0.0572 0" quat="0.69921 0.69921 0.105379 -0.105379"/>
+            <geom class="wheel" type="cylinder" pos="0 0 0" euler="90 0 0" size="0.254 0.025"/>
+          </body>
+        </body>
+      </body>
+      <body name="thigh_R" pos="0 -0.202 0">
+        <joint name="hip_R" class="hip" range="5.000 120.000"/>
+        <inertial pos="-0.007995 -0.008602 -0.140126" mass="1.16991" fullinertia="1.884201e-02 1.931885e-02 8.531346e-04 -1.406225e-04 1.273371e-04 -5.460498e-04"/>
+        <geom class="visual" mesh="thigh_R" pos="-0 0 0" quat="0 0 0.707107 0.707107"/>
+        <geom class="visual" mesh="RS04_HORN" pos="-0 0.008 0" quat="0.270598 -0.270598 0.653281 0.653281"/>
+        <geom class="visual" mesh="shim_14x10x1.25" pos="-0.042037 -0.03015 -0.284533" quat="-0.005531 0.005531 0.707085 0.707085"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042037 -0.02875 -0.284533" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042037 -0.02225 0.035467" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042037 -0.02875 0.035467" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="bearing_6800_10x19x5" pos="-0.042037 -0.02225 -0.284533" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="visual" mesh="pin_B_D10x25" pos="-0.042037 -0.0425 -0.284533" quat="-0.005531 0.005531 0.707085 0.707085"/>
+        <geom class="visual" mesh="coupler" pos="-0.042037 -0.028 0.035467" quat="-0 0 0.707107 0.707107"/>
+        <geom class="visual" mesh="pin_A_D10x21" pos="-0.042037 -0.038 0.035467" quat="-0.005531 0.005531 0.707085 0.707085"/>
+        <geom class="visual" mesh="knee_shaft" pos="0 0.003 -0.32" quat="0.707107 0.707107 -0 0"/>
+        <geom class="visual" mesh="knee_sleeve_26x20x18.5" pos="0 -0.0305 -0.32" quat="0.345733 -0.345733 0.616821 0.616821"/>
+        <geom class="collision" type="cylinder" pos="0 0 -0.16" size="0.035 0.1599999867882887"/>
+        <body name="shank_R" pos="0 -0.0305 -0.32">
+          <joint name="knee_R" class="knee" range="-157.800 -37.800"/>
+          <inertial pos="0.000229 -0.029939 -0.265171" mass="2.03945" fullinertia="2.659277e-02 2.689750e-02 3.082307e-03 -4.248937e-06 6.804366e-05 -2.658127e-03"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="-0 -0.0711 -0.262" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="0.058 -0.0711 -0.32" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="-0 -0.0711 -0.378" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="tube_al_8x1_L59.1" pos="-0.058 -0.0711 -0.32" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="rs03_mount_ring" pos="-0 -0.0711 -0.32" quat="-0.000002 -0.000002 0.707107 -0.707107"/>
+          <geom class="visual" mesh="rs03_shroud_pacf" pos="-0 -0.0711 -0.32" quat="0.270598 -0.270598 0.653282 0.653282"/>
+          <geom class="visual" mesh="RS03_MAIN" pos="0 -0.0711 -0.32" quat="0.653282 -0.653282 0.270598 0.270598"/>
+          <geom class="visual" mesh="shank_R" pos="0 0 0" quat="-0 0 0.707107 0.707107"/>
+          <geom class="visual" mesh="bearing_6804_20x32x7" pos="0 -0.007 0" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="visual" mesh="bearing_6804_20x32x7" pos="0 -0.016 0" quat="-0.345733 0.345733 0.616821 0.616821"/>
+          <geom class="collision" type="cylinder" pos="0 0 -0.16" size="0.03 0.16000003614727515"/>
+          <body name="wheel_R" pos="0 -0.1283 -0.32">
+            <joint name="wheel_R" class="wheel"/>
+            <inertial pos="-0 0.014 0" mass="2.13227" fullinertia="3.095014e-02 5.923942e-02 3.095015e-02 -2.999557e-08 4.795361e-09 -1.081434e-08"/>
+            <geom class="visual" mesh="disc_rotor_160_6bolt" pos="0 0.0412 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="visual" mesh="hub_disc_front_env" pos="0 0.0394 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="visual" mesh="wheel_spokes_28" pos="0 0.0394 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="visual" mesh="wheel_disc_adapter" pos="0 0.0547 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="visual" mesh="RS03_HORN" pos="0 0.0572 0" quat="0.69281 -0.69281 0.141469 0.141469"/>
+            <geom class="visual" mesh="wheel_tire_20x1.95" pos="0 0.0394 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="visual" mesh="wheel_rim_406" pos="0 0.0394 0" quat="0.529256 0.529256 0.468922 -0.468922"/>
+            <geom class="wheel" type="cylinder" pos="0 0 0" euler="90 0 0" size="0.254 0.025"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="base_link" body2="shank_L"/><exclude body1="base_link" body2="shank_R"/>
+    <exclude body1="thigh_L" body2="wheel_L"/><exclude body1="thigh_R" body2="wheel_R"/>
+  </contact>
+  <tendon>
+    <!-- 膝 RS04 驅動小腿絕對角 = hip + knee (平行四連桿) -->
+    <fixed name="knee_motor_L"><joint joint="hip_L" coef="1"/><joint joint="knee_L" coef="1"/></fixed>
+    <fixed name="knee_motor_R"><joint joint="hip_R" coef="1"/><joint joint="knee_R" coef="1"/></fixed>
+  </tendon>
+  <actuator>
+    <motor name="hip_L"   joint="hip_L"   ctrlrange="-120.0 120.0"/>
+    <motor name="knee_L"  tendon="knee_motor_L" ctrlrange="-120.0 120.0"/>
+    <motor name="wheel_L" joint="wheel_L" ctrlrange="-60.0 60.0"/>
+    <motor name="hip_R"   joint="hip_R"   ctrlrange="-120.0 120.0"/>
+    <motor name="knee_R"  tendon="knee_motor_R" ctrlrange="-120.0 120.0"/>
+    <motor name="wheel_R" joint="wheel_R" ctrlrange="-60.0 60.0"/>
+  </actuator>
+  <sensor>
+    <framequat name="imu_quat" objtype="site" objname="imu"/>
+    <gyro name="imu_gyro" site="imu"/>
+    <accelerometer name="imu_acc" site="imu"/>
+  </sensor>
+  <keyframe>
+    <!-- 標準站姿 d=334 mm: 輪在髖正下方, 機身水平 (尚未平衡, 給控制器/訓練當初始) -->
+    <key name="stand" qpos="0 0 0.588 1 0 0 0  1.02172 -2.04343 0  1.02172 -2.04343 0"/>
+  </keyframe>
+</mujoco>

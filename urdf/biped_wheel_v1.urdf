@@ -1,0 +1,526 @@
+<?xml version="1.0"?>
+<!-- 由 urdf/tools/gen_robot.py 自動產生, 不要手改. 來源: cad/v1/biped_wheel_v1.SLDASM -->
+<!-- 膝關節: 實機膝 RS04 經平行四連桿驅動小腿絕對角 (hip+knee), 見 gen_robot.py 說明 -->
+<robot name="biped_wheel_v1">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.001561 0.000513 0.102549" rpy="0 0 0"/>
+      <mass value="21.01265"/>
+      <inertia ixx="1.189046e+00" ixy="2.619885e-05" ixz="6.445993e-03" iyy="6.521529e-01" iyz="-1.735205e-03" izz="7.361258e-01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0.243 0" rpy="-1.570796 -1.125665 0"/>
+      <geometry><mesh filename="meshes/RS04_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.2315 0" rpy="-1.570796 -0.340267 0"/>
+      <geometry><mesh filename="meshes/crank.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.247" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_shelf.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.103 0.164 0.247" rpy="1.570796 0 -1.570796"/>
+      <geometry><mesh filename="meshes/bracket_3030_28x28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.422" rpy="1.570796 0 -1.570796"/>
+      <geometry><mesh filename="meshes/handle_top_120.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0005 0.25" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/env_jetson_orin_nano.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.085 0.25" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/env_dcdc_48v.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.09 0.25" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/env_can_adapter.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.067 0 0.25" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/env_imu.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.103 0.164 0.247" rpy="1.570796 0 -1.570796"/>
+      <geometry><mesh filename="meshes/bracket_3030_28x28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.103 -0.164 0.247" rpy="1.570796 0 1.570796"/>
+      <geometry><mesh filename="meshes/bracket_3030_28x28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.103 -0.164 0.247" rpy="1.570796 0 1.570796"/>
+      <geometry><mesh filename="meshes/bracket_3030_28x28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.103 -0.179 0.167" rpy="0 0 3.141593"/>
+      <geometry><mesh filename="meshes/extrusion_3030_L500.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.194 0" rpy="1.570796 0.104722 3.141593"/>
+      <geometry><mesh filename="meshes/RS04_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.044 -0.282 0.07621" rpy="1.570796 0.000002 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.085001 -0.282 0.022776" rpy="1.570796 0.000002 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.07621 -0.282 -0.044" rpy="1.570796 0.000002 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.2 0" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_side_plate_R.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.2 0" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/knee_shroud_pacf.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.282 0" rpy="1.570796 0.000002 3.141593"/>
+      <geometry><mesh filename="meshes/knee_shroud_pacf.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.103 0.179 0.167" rpy="0 0 3.141593"/>
+      <geometry><mesh filename="meshes/extrusion_3030_L500.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.103 -0.179 0.167" rpy="0 0 3.141593"/>
+      <geometry><mesh filename="meshes/extrusion_3030_L500.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.103 0.179 0.167" rpy="0 0 3.141593"/>
+      <geometry><mesh filename="meshes/extrusion_3030_L500.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.417" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_plate_top.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.118 0 0" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_panel_fb.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.118 0 0" rpy="1.570796 0 0"/>
+      <geometry><mesh filename="meshes/body_panel_front.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.086" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_plate_bottom.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.083" rpy="1.570796 0 -1.570796"/>
+      <geometry><mesh filename="meshes/env_battery_13S3P.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.2 0" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/body_side_plate_L.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.194 0" rpy="1.570796 -0.000001 0"/>
+      <geometry><mesh filename="meshes/RS04_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.07621 0.2 -0.044" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.044 0.2 0.07621" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.085001 0.2 0.022776" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_12x2_L82.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.282 0" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/knee_yoke.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.243 0" rpy="1.570796 0.000001 -3.141593"/>
+      <geometry><mesh filename="meshes/RS04_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.08 0 0.417" rpy="1.570796 0 3.141593"/>
+      <geometry><mesh filename="meshes/env_estop.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.243 0" rpy="1.570796 0.986207 0"/>
+      <geometry><mesh filename="meshes/RS04_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.243 0" rpy="-1.570796 -0.104718 -3.141593"/>
+      <geometry><mesh filename="meshes/RS04_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.2315 0" rpy="-1.570796 -0.322789 0"/>
+      <geometry><mesh filename="meshes/crank_R.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.282 0" rpy="1.570796 0.000002 3.141593"/>
+      <geometry><mesh filename="meshes/knee_yoke_R.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.168" rpy="0 0 0"/>
+      <geometry><box size="0.24 0.4 0.508"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.447" rpy="0 0 0"/>
+      <geometry><box size="0.14 0.02 0.05"/></geometry>
+    </collision>
+  </link>
+  <link name="thigh_L">
+    <inertial>
+      <origin xyz="-0.008035 0.008602 -0.140173" rpy="0 0 0"/>
+      <mass value="1.16991"/>
+      <inertia ixx="1.884053e-02" ixy="1.413141e-04" ixz="1.260871e-04" iyy="1.932051e-02" iyz="5.468744e-04" izz="8.562743e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0.012 -0.32" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/knee_sleeve_26x20x18.5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.003 -0.32" rpy="1.570796 0 -3.141593"/>
+      <geometry><mesh filename="meshes/knee_shaft.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.018 0.03522" rpy="1.570796 -0 -3.141593"/>
+      <geometry><mesh filename="meshes/coupler.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.0175 -0.28478" rpy="1.570796 -0.009794 -3.141593"/>
+      <geometry><mesh filename="meshes/pin_B_D10x25.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.01725 0.03522" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.017 0.03522" rpy="1.570796 -0.009794 -3.141593"/>
+      <geometry><mesh filename="meshes/pin_A_D10x21.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 0 0" rpy="1.570796 0 -3.141593"/>
+      <geometry><mesh filename="meshes/thigh.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.008 0" rpy="1.570796 0.261799 0"/>
+      <geometry><mesh filename="meshes/RS04_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.01725 -0.28478" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.0289 -0.28478" rpy="1.570796 -0.009794 -3.141593"/>
+      <geometry><mesh filename="meshes/shim_14x10x1.25.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.02375 -0.28478" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042244 0.02375 0.03522" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.16" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.0350" length="0.3200"/></geometry>
+    </collision>
+  </link>
+  <link name="shank_L">
+    <inertial>
+      <origin xyz="0.000229 0.029939 -0.26517" rpy="0 0 0"/>
+      <mass value="2.03945"/>
+      <inertia ixx="2.659285e-02" ixy="4.246419e-06" ixz="6.804968e-05" iyy="2.689757e-02" iyz="2.658140e-03" izz="3.082311e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6804_20x32x7.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.009 0" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6804_20x32x7.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.570796 0 -3.141593"/>
+      <geometry><mesh filename="meshes/shank.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 0.012 -0.32" rpy="1.570796 0.785398 3.141593"/>
+      <geometry><mesh filename="meshes/rs03_shroud_pacf.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 0.012 -0.378" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0711 -0.32" rpy="1.570796 0 -3.141593"/>
+      <geometry><mesh filename="meshes/rs03_mount_ring.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.058 0.012 -0.32" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0711 -0.32" rpy="1.570796 0.785399 0"/>
+      <geometry><mesh filename="meshes/RS03_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.012 -0.262" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.058 0.012 -0.32" rpy="1.570796 -1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.16" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.0300" length="0.3200"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_L">
+    <inertial>
+      <origin xyz="0 -0.014 -0" rpy="0 0 0"/>
+      <mass value="2.13227"/>
+      <inertia ixx="3.095015e-02" ixy="1.596650e-08" ixz="2.837096e-09" iyy="5.923942e-02" iyz="2.759860e-08" izz="3.095014e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0 -0.0394 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/wheel_rim_406.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0547 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/wheel_disc_adapter.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0394 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/wheel_tire_20x1.95.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0394 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/wheel_spokes_28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0412 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/disc_rotor_160_6bolt.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0394 0" rpy="1.570796 -0.299171 -3.141593"/>
+      <geometry><mesh filename="meshes/hub_disc_front_env.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0572 0" rpy="1.570796 0.299172 0"/>
+      <geometry><mesh filename="meshes/RS03_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.2540" length="0.0500"/></geometry>
+    </collision>
+  </link>
+  <link name="thigh_R">
+    <inertial>
+      <origin xyz="-0.007995 -0.008602 -0.140126" rpy="0 0 0"/>
+      <mass value="1.16991"/>
+      <inertia ixx="1.884201e-02" ixy="-1.406225e-04" ixz="1.273371e-04" iyy="1.931885e-02" iyz="-5.460498e-04" izz="8.531346e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0 0 0" rpy="1.570796 0 -3.141593"/>
+      <geometry><mesh filename="meshes/thigh_R.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 0.008 0" rpy="1.570796 0.785398 -3.141593"/>
+      <geometry><mesh filename="meshes/RS04_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.03015 -0.284533" rpy="1.570796 -0.015644 3.141593"/>
+      <geometry><mesh filename="meshes/shim_14x10x1.25.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.02875 -0.284533" rpy="1.570796 1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.02225 0.035467" rpy="1.570796 1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.02875 0.035467" rpy="1.570796 1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.02225 -0.284533" rpy="1.570796 1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6800_10x19x5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.0425 -0.284533" rpy="1.570796 -0.015644 3.141593"/>
+      <geometry><mesh filename="meshes/pin_B_D10x25.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.028 0.035467" rpy="1.570796 -0 -3.141593"/>
+      <geometry><mesh filename="meshes/coupler.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.042037 -0.038 0.035467" rpy="1.570796 -0.015644 3.141593"/>
+      <geometry><mesh filename="meshes/pin_A_D10x21.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.003 -0.32" rpy="1.570796 -0 0"/>
+      <geometry><mesh filename="meshes/knee_shaft.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0305 -0.32" rpy="1.570796 1.021749 -3.141593"/>
+      <geometry><mesh filename="meshes/knee_sleeve_26x20x18.5.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.16" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.0350" length="0.3200"/></geometry>
+    </collision>
+  </link>
+  <link name="shank_R">
+    <inertial>
+      <origin xyz="0.000229 -0.029939 -0.265171" rpy="0 0 0"/>
+      <mass value="2.03945"/>
+      <inertia ixx="2.659277e-02" ixy="-4.248937e-06" ixz="6.804366e-05" iyy="2.689750e-02" iyz="-2.658127e-03" izz="3.082307e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0 -0.0711 -0.262" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.058 -0.0711 -0.32" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0711 -0.378" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.058 -0.0711 -0.32" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/tube_al_8x1_L59.1.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0711 -0.32" rpy="-1.570796 -0.000006 3.141593"/>
+      <geometry><mesh filename="meshes/rs03_mount_ring.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0 -0.0711 -0.32" rpy="1.570796 0.785398 -3.141593"/>
+      <geometry><mesh filename="meshes/rs03_shroud_pacf.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0711 -0.32" rpy="-1.570796 0.785398 0"/>
+      <geometry><mesh filename="meshes/RS03_MAIN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.570796 -0 -3.141593"/>
+      <geometry><mesh filename="meshes/shank_R.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.007 0" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6804_20x32x7.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.016 0" rpy="1.570796 -1.021749 3.141593"/>
+      <geometry><mesh filename="meshes/bearing_6804_20x32x7.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.16" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.0300" length="0.3200"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_R">
+    <inertial>
+      <origin xyz="-0 0.014 0" rpy="0 0 0"/>
+      <mass value="2.13227"/>
+      <inertia ixx="3.095014e-02" ixy="-2.999557e-08" ixz="4.795361e-09" iyy="5.923942e-02" iyz="-1.081434e-08" izz="3.095015e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0.0412 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/disc_rotor_160_6bolt.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0394 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/hub_disc_front_env.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0394 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/wheel_spokes_28.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0547 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/wheel_disc_adapter.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0572 0" rpy="-1.570796 0.402855 0"/>
+      <geometry><mesh filename="meshes/RS03_HORN.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0394 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/wheel_tire_20x1.95.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0 0.0394 0" rpy="1.570796 1.450053 0"/>
+      <geometry><mesh filename="meshes/wheel_rim_406.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.2540" length="0.0500"/></geometry>
+    </collision>
+  </link>
+  <joint name="hip_L" type="revolute">
+    <parent link="base_link"/>
+    <child link="thigh_L"/>
+    <origin xyz="0 0.202 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.08727" upper="2.09440" effort="120.0" velocity="20.944"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <joint name="knee_L" type="revolute">
+    <parent link="thigh_L"/>
+    <child link="shank_L"/>
+    <origin xyz="0 0.0305 -0.32" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.75413" upper="-0.65973" effort="120.0" velocity="20.944"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <joint name="wheel_L" type="continuous">
+    <parent link="shank_L"/>
+    <child link="wheel_L"/>
+    <origin xyz="0 0.1283 -0.32" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="60.0" velocity="20.420"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <joint name="hip_R" type="revolute">
+    <parent link="base_link"/>
+    <child link="thigh_R"/>
+    <origin xyz="0 -0.202 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.08727" upper="2.09440" effort="120.0" velocity="20.944"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <joint name="knee_R" type="revolute">
+    <parent link="thigh_R"/>
+    <child link="shank_R"/>
+    <origin xyz="0 -0.0305 -0.32" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.75413" upper="-0.65973" effort="120.0" velocity="20.944"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <joint name="wheel_R" type="continuous">
+    <parent link="shank_R"/>
+    <child link="wheel_R"/>
+    <origin xyz="0 -0.1283 -0.32" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="60.0" velocity="20.420"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+</robot>

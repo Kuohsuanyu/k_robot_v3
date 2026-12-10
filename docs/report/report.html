@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>雙足輪式機器人 v1 — 設計說明書</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 18mm 16mm; }
+  @page :first { margin: 0; }
+  :root {
+    --ink: #191919; --ink2: #5b6168; --ink3: #8a9097;
+    --steel: #d5dbe0; --steel-l: #eef1f3; --red: #e8251a; --paper: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--ink);
+         font-size: 9.6pt; line-height: 1.72; font-feature-settings: "tnum" 1; background: var(--paper); }
+  h1, h2, h3 { font-weight: 700; line-height: 1.3; margin: 0; }
+  p { margin: 0 0 2.4mm 0; text-align: justify; }
+  b, strong { font-weight: 700; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.4pt; }
+  .muted { color: var(--ink2); }
+  .red { color: var(--red); }
+
+  /* ---------- 封面 ---------- */
+  .cover { height: 297mm; width: 210mm; position: relative; overflow: hidden; break-after: page; background: #111214; }
+  .cover .img { position: absolute; inset: 0 0 92mm 0; background: url("../figures/render/hero_standing.png") center 38% / cover no-repeat; }
+  .cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 92mm; background: #111214; color: #fff; padding: 13mm 16mm 0 16mm; }
+  .cover .kicker { font-size: 9pt; letter-spacing: .28em; color: var(--steel); }
+  .cover h1 { font-size: 31pt; margin-top: 3mm; letter-spacing: .02em; }
+  .cover .sub { font-size: 11.5pt; color: #c3c9cf; margin-top: 2.5mm; }
+  .cover .bar { position: absolute; left: 16mm; top: 0; width: 26mm; height: 2.2mm; background: var(--red); }
+  .cover .meta { position: absolute; left: 16mm; right: 16mm; bottom: 12mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm;
+                 border-top: 0.3mm solid #3a3d42; padding-top: 5mm; }
+  .cover .meta .n { font-size: 17pt; font-weight: 700; color: #fff; line-height: 1.1; }
+  .cover .meta .l { font-size: 8pt; color: #9aa1a8; margin-top: 1mm; }
+  .cover .ver { position: absolute; right: 16mm; top: 13mm; text-align: right; font-size: 8.5pt; color: #9aa1a8; line-height: 1.6; }
+
+  /* ---------- 章節 ---------- */
+  section.chapter { break-before: page; }
+  .ch-head { display: grid; grid-template-columns: 22mm 1fr; align-items: end; border-bottom: 0.35mm solid var(--ink); padding-bottom: 3mm; margin-bottom: 5mm; }
+  .ch-head .no { font-size: 30pt; font-weight: 700; color: var(--red); line-height: .95; }
+  .ch-head h2 { font-size: 19pt; }
+  .ch-head .en { font-size: 8pt; letter-spacing: .2em; color: var(--ink3); display: block; margin-bottom: 1mm; }
+  h3 { font-size: 11.8pt; margin: 5.5mm 0 2.2mm 0; padding-left: 3mm; border-left: 1.2mm solid var(--ink); }
+  h3 .tag { font-size: 8pt; font-weight: 400; color: var(--ink2); margin-left: 2mm; }
+  .lead { font-size: 10.6pt; line-height: 1.8; color: var(--ink); margin-bottom: 4mm; }
+
+  /* ---------- 圖 ---------- */
+  figure { margin: 3mm 0 4.5mm 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 0.8mm; }
+  figure.frame img { border: 0.25mm solid var(--steel); }
+  figcaption { font-size: 8.1pt; color: var(--ink2); margin-top: 1.6mm; line-height: 1.55; }
+  figcaption .fn { font-weight: 700; color: var(--ink); margin-right: 1.5mm; }
+  figcaption .src { color: var(--ink3); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; }
+  .grid-32 { display: grid; grid-template-columns: 3fr 2fr; gap: 5mm; align-items: start; }
+  .grid-23 { display: grid; grid-template-columns: 2fr 3fr; gap: 5mm; align-items: start; }
+  .grid2 figure, .grid3 figure, .grid-32 figure, .grid-23 figure { margin: 0 0 3mm 0; }
+  .h55 img { height: 55mm; object-fit: cover; }
+  .h62 img { height: 62mm; object-fit: cover; }
+  .h70 img { height: 70mm; object-fit: contain; background: #fff; }
+  .contain img { object-fit: contain; background: #fff; }
+
+  /* ---------- 表 ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.6pt; line-height: 1.5; break-inside: avoid; }
+  th { text-align: left; font-weight: 700; background: var(--steel-l); border-top: 0.35mm solid var(--ink); border-bottom: 0.25mm solid var(--ink); padding: 1.5mm 2mm; }
+  td { border-bottom: 0.2mm solid var(--steel); padding: 1.4mm 2mm; vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.hl td { background: #fff4f3; }
+  .tcap { font-size: 8.1pt; color: var(--ink2); margin-bottom: 1mm; }
+
+  /* ---------- 數據磚 ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 5mm 0; }
+  .tile { border-top: 0.6mm solid var(--ink); background: var(--steel-l); padding: 3mm 3mm 2.6mm 3mm; break-inside: avoid; }
+  .tile .v { font-size: 17pt; font-weight: 700; line-height: 1.1; }
+  .tile .v small { font-size: 9pt; font-weight: 400; margin-left: .6mm; }
+  .tile .k { font-size: 8pt; color: var(--ink2); margin-top: 1.4mm; line-height: 1.4; }
+  .tile.alert { border-top-color: var(--red); }
+
+  /* ---------- 註記框 ---------- */
+  .note { border-left: 1mm solid var(--red); background: #fbf6f5; padding: 2.6mm 3.6mm; margin: 3mm 0 4mm 0; break-inside: avoid; font-size: 9pt; }
+  .note b:first-child { color: var(--red); }
+  .info { border-left: 1mm solid var(--ink); background: var(--steel-l); padding: 2.6mm 3.6mm; margin: 3mm 0 4mm 0; break-inside: avoid; font-size: 9pt; }
+  ol.steps { padding-left: 5mm; margin: 1mm 0 3mm 0; }
+  ol.steps li { margin-bottom: 1mm; }
+  ul { padding-left: 5mm; margin: 1mm 0 3mm 0; }
+  ul li { margin-bottom: .8mm; }
+
+  /* ---------- 目錄 ---------- */
+  .toc { margin-top: 4mm; }
+  .toc .row { display: grid; grid-template-columns: 12mm 1fr auto; padding: 2.2mm 0; border-bottom: 0.2mm solid var(--steel); font-size: 10.5pt; }
+  .toc .row .no { color: var(--red); font-weight: 700; }
+  .toc .row .d { color: var(--ink2); font-size: 8.6pt; }
+  .refs li { margin-bottom: 1.6mm; font-size: 8.6pt; }
+  .pb { break-before: page; }
+  .keep { break-inside: avoid; }
+  h3 { break-after: avoid; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .grid4 figure { margin: 0 0 2mm 0; }
+  .grid4 img { height: 40mm; object-fit: contain; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 封面 ======================= -->
+<div class="cover">
+  <div class="img"></div>
+  <div class="band">
+    <div class="bar"></div>
+    <div class="kicker">WHEELED BIPED · DESIGN REPORT · V1 &nbsp;·&nbsp; 版本 2.0 · 2026-12-09</div>
+    <h1>雙足輪式機器人 v1 設計說明書</h1>
+    <div class="sub">機構、停靠站架、電路規劃、模擬與控制：從 CAD 到起身平衡的完整紀錄</div>
+    <div class="meta">
+      <div><div class="n">31.7 kg</div><div class="l">整機質量 (CAD 實測)</div></div>
+      <div><div class="n">588 mm</div><div class="l">標準站姿髖高 · 20" 輪</div></div>
+      <div><div class="n">4 × RS04 + 2 × RS03</div><div class="l">髖 / 膝 / 輪 致動器</div></div>
+      <div><div class="n">±1 mm</div><div class="l">模擬停靠重複定位</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 目錄 + 摘要 ======================= -->
+<section>
+  <div class="ch-head"><div class="no">00</div><div><span class="en">SUMMARY</span><h2>摘要</h2></div></div>
+  <p class="lead">本文件整理雙足輪式機器人 v1 目前的完整設計：平行四連桿腿 + 20 吋碟煞輪的機構、3030 鋁擠方箱機身、新增的<b>停靠站架</b>（讓機器人能從穩定的靜止姿態起身並回到固定位置），以及電源 / 通訊規劃、由 SolidWorks 自動產生的 URDF / MJCF 模型，和在 MuJoCo 中驗證過的「駛近 → 滑入站架 → 坐下 → 起身 → 平衡 → 離開」與坡道越障流程。擬真圖皆以模擬軌跡驅動 Blender 渲染。</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="v">0.2<small>mm</small></div><div class="k">停靠位置誤差 (模擬)<br>橫向偏差 ±8 mm 進場仍可修正到 ±1.1 mm</div></div>
+    <div class="tile"><div class="v">21<small>mm</small></div><div class="k">停靠時輪子離地<br>整機 311 N 全由座板承受</div></div>
+    <div class="tile alert"><div class="v">43<small>N·m</small></div><div class="k">起身瞬間髖/膝峰值力矩<br>~1 s; RS04 額定 40 / 峰值 120</div></div>
+    <div class="tile"><div class="v">8°<small> + 3 cm</small></div><div class="k">坡道 + 減速丘 + 2 cm 台階<br>0.8 m/s LQR 基準全程通過</div></div>
+  </div>
+
+  <div class="toc">
+    <div class="row"><span class="no">01</span><span>系統概觀與設計依據</span><span class="d">規格、參考機器人</span></div>
+    <div class="row"><span class="no">02</span><span>機構設計</span><span class="d">腿、機身、輪模組、拆解圖</span></div>
+    <div class="row"><span class="no">03</span><span>停靠站架</span><span class="d">概念 → SolidWorks、間隙、BOM</span></div>
+    <div class="row"><span class="no">04</span><span>電路規劃</span><span class="d">分電板、開源參考、BMS、實測計畫、安全</span></div>
+    <div class="row"><span class="no">05</span><span>模擬模型與控制</span><span class="d">URDF/MJCF、LQR、增益排程、停靠狀態機</span></div>
+    <div class="row"><span class="no">06</span><span>模擬結果</span><span class="d">停靠起身、地形、基準測試</span></div>
+    <div class="row"><span class="no">07</span><span>學習控制路線</span><span class="d">PPO、Domain randomization</span></div>
+    <div class="row"><span class="no">08</span><span>里程碑、風險與下一步</span><span class="d">含參考文獻</span></div>
+  </div>
+
+  <h3>本版重點變更</h3>
+  <table>
+    <tr><th style="width:24%">項目</th><th>內容</th></tr>
+    <tr><td>機身</td><td>3030 鋁擠方箱 (L500 × 4)；中層板加 14 個 M4 預留孔；前板保留 RealSense 窗 94 × 29，前後板移除提把凹孔</td></tr>
+    <tr class="hl"><td>停靠站架 (新)</td><td>3030 L300 × 4 + 6061 座板 + 左右薄導軌 + 前擋板，約 3.6 kg；導軌與擋板讓每次停靠位置一致</td></tr>
+    <tr><td>模型</td><td>重新抽取 SolidWorks 質量性質：31.7 kg；IMU 移到中層板 (0.067, 0, 0.256)；碰撞盒更新到頂板 422 mm</td></tr>
+    <tr class="hl"><td>控制</td><td>新增髖高增益排程 LQR、重心置中輪位、腿 PID、停靠/起身狀態機；地形測試</td></tr>
+    <tr><td>電路</td><td>改為無人機式整合分電板 PDB-S：XT60 主接頭、左右腿各一路 15 A (腿根分線電容板)、熱插拔防火花上電 (取代接觸器)、訊號區可 V-cut 拆開；電池改用 CAN 監控 BMS；定版前先以電源供應器實測</td></tr>
+    <tr><td>文件</td><td>電源與通訊圖、Blender 擬真圖、拆解圖、本說明書</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 01 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">01</div><div><span class="en">SYSTEM OVERVIEW</span><h2>系統概觀與設計依據</h2></div></div>
+  <p class="lead">機器人是「大輪徑輪式雙足」：每條腿 2 個關節 (髖、膝) + 1 個驅動輪，共 6 個致動器。站立時是輪式倒單擺，腿負責高度、姿態與吸收地形；靜止時可坐到專用站架上，馬達幾乎不用出力。</p>
+
+  <div class="grid-23">
+    <figure class="frame contain"><img src="../figures/cad/robot_iso.png" style="height:82mm"><figcaption><span class="fn">圖 1-1</span>SolidWorks 整機 (biped_wheel_v1.SLDASM，標準站姿 d = 334 mm)。</figcaption></figure>
+    <div>
+      <table>
+        <tr><th>規格</th><th class="num">數值</th></tr>
+        <tr><td>整機質量</td><td class="num">31.7 kg</td></tr>
+        <tr><td>機身 (base_link)</td><td class="num">21.0 kg</td></tr>
+        <tr><td>大腿 / 小腿 / 輪 (單側)</td><td class="num">1.17 / 2.04 / 2.13 kg</td></tr>
+        <tr><td>髖高 (蹲 / 站 / 最高)</td><td class="num">394 / 588 / 854 mm</td></tr>
+        <tr><td>重心高度 (站姿)</td><td class="num">567 mm</td></tr>
+        <tr><td>輪</td><td class="num">20" 碟煞前輪, r = 254 mm</td></tr>
+        <tr><td>髖、膝</td><td class="num">RobStride 04 × 4</td></tr>
+        <tr><td>輪</td><td class="num">RobStride 03 × 2</td></tr>
+        <tr><td>機身外框</td><td class="num">240 × 400 × 505 mm</td></tr>
+        <tr><td>主控</td><td class="num">Jetson Orin Nano</td></tr>
+        <tr><td>電池</td><td class="num">48 V 13S3P · CAN BMS (待選型)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>設計依據：參考機器人 <span class="tag">文獻圖片僅作說明引用</span></h3>
+  <p>v1 的結構直接參考兩個公開的輪式雙足平台。<b>RAIWAY</b> [1] 同樣使用 20 吋大輪，證明大輪徑能以「滾」取代「走」來通過不連續地形；<b>Ascento</b> [2] 則提供了平行四連桿腿把膝馬達質量留在機身、以及輪式倒單擺 (WIP) LQR 的設計範本。v1 把兩者合在一起：膝 RS04 同軸放在大腿外側，經曲柄–連桿驅動小腿絕對角。</p>
+  <div class="grid4">
+    <figure class="frame"><img src="../figures/paper/fig1_real_world.png" style="object-fit:cover"><figcaption><span class="fn">圖 1-2</span>RAIWAY 在不連續地形上滾動。<span class="src">Nam et al. [1], Fig. 1</span></figcaption></figure>
+    <figure class="frame"><img src="../figures/paper/fig2_design.png"><figcaption><span class="fn">圖 1-3</span>RAIWAY 機構 (大輪 + 雙關節腿)。<span class="src">Nam et al. [1], Fig. 2</span></figcaption></figure>
+    <figure class="frame"><img src="../figures/paper/ascento_fig1_robot.png"><figcaption><span class="fn">圖 1-4</span>Ascento 兩輪跳躍機器人。<span class="src">Klemm et al. [2], Fig. 1</span></figcaption></figure>
+    <figure class="frame"><img src="../figures/paper/ascento_fig2_leg.png"><figcaption><span class="fn">圖 1-5</span>Ascento 腿部連桿：馬達集中在機身。<span class="src">Klemm et al. [2], Fig. 2</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= 02 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">02</div><div><span class="en">MECHANICAL DESIGN</span><h2>機構設計</h2></div></div>
+  <p class="lead">機構分成三個模組：<b>機身方箱</b>（3030 鋁擠骨架 + 6061 板）、<b>腿</b>（7075 大腿/小腿 + 平行四連桿）、<b>輪模組</b>（RS03 + 碟片轉接座 + 現成 20 吋碟煞輪）。下圖是以模擬中的站姿位姿渲染的拆解圖。</p>
+  <figure><img src="../figures/render/exploded_robot.png" style="height:150mm;object-fit:cover"><figcaption><span class="fn">圖 2-1</span>拆解圖 (Blender, Cycles)：頂板 + 提把 + 急停往上、中層板與電子件、前板 (RealSense 窗) / 後板前後拉開；輪組沿輪軸往外，依序為 RS03 輸出盤 → 7075 碟片轉接座 → 160 mm 多孔碟片 → 輪框/花鼓。</figcaption></figure>
+
+  <h3>腿：平行四連桿</h3>
+  <p>曲柄夾在大腿與膝馬達之間，曲柄–連桿–小腿搖臂構成平行四連桿，因此<b>膝馬達角度 = 小腿絕對角</b> (相對機身)。好處是膝馬達的質量留在髖軸上，腿的轉動慣量最小；代價是控制端要做關節映射 (§5)。機構限制：曲柄–大腿夾角 φ ∈ [30°, 150°] 避開死點。</p>
+  <table>
+    <tr><th>姿勢</th><th class="num">髖–輪距 d</th><th class="num">髖高</th><th class="num">大腿角 θt</th><th class="num">φ</th><th class="num">靜態髖/膝力矩 (每腿 12.6 kg)</th></tr>
+    <tr><td>蹲最低</td><td class="num">140 mm</td><td class="num">394 mm</td><td class="num">77.4°</td><td class="num">33.1°</td><td class="num">38.4 N·m</td></tr>
+    <tr class="hl"><td>停靠 (坐在座板)</td><td class="num">150 mm</td><td class="num">404 mm</td><td class="num">76.5°</td><td class="num">34.9°</td><td class="num">≈ 0 (腿只撐輪重)</td></tr>
+    <tr><td>座板接觸</td><td class="num">171 mm</td><td class="num">425 mm</td><td class="num">74.6°</td><td class="num">38.6°</td><td class="num">≈ 38 N·m</td></tr>
+    <tr><td>標準站姿</td><td class="num">334 mm</td><td class="num">588 mm</td><td class="num">58.5°</td><td class="num">70.7°</td><td class="num">33.6 N·m</td></tr>
+    <tr><td>伸最高</td><td class="num">600 mm</td><td class="num">854 mm</td><td class="num">20.4°</td><td class="num">147.1°</td><td class="num">13.7 N·m</td></tr>
+  </table>
+
+  <div class="grid-23">
+    <figure class="frame"><img src="../figures/cad/robot_front.png" style="height:86mm;object-fit:contain;background:#fff"><figcaption><span class="fn">圖 2-2</span>前視：前板 RealSense 窗 (中心高 370 mm)。</figcaption></figure>
+    <div>
+      <h3 style="margin-top:0">機身方箱</h3>
+      <ul>
+        <li><b>骨架</b>：3030 L500 立柱 × 4 (中心 x ±103、側向 ±179)，無橫樑；側板 6061 6 t 承受髖 RS04 (10-M4 沉頭)。</li>
+        <li><b>中層板</b> 3 mm，4 個 3030 角碼鎖立柱，可整片抽出檢修；預留 <b>14 × M4</b> 孔 (±95/±60、±120 與 −50/0/50、±172)，不過度密集。</li>
+        <li><b>前板</b>：RealSense 窗 94 × 29、R0.5；<b>後板</b>無開孔；兩片都移除了提把凹孔，改用頂部提把 120。</li>
+        <li><b>頂板</b> 5 mm (417–422)；提把頂 472 mm；急停在頂板後側。</li>
+        <li>所有外露稜邊 R0.5–R1 圓角。</li>
+      </ul>
+      <h3>輪模組</h3>
+      <p>RS03 以 6061 固定環 + PA-CF 半包覆罩殼 + 4 支鋁管鎖在小腿外側 (鋁管承受螺栓預壓，塑膠只承剪力)。輪子是現成 20" 碟煞前輪：RS03 輸出盤 → 7075 碟片轉接座 → 160 mm 6 孔多孔碟片平貼夾緊 → 花鼓，充氣內胎不填充。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 03 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">03</div><div><span class="en">DOCKING STAND</span><h2>停靠站架</h2></div></div>
+  <p class="lead">輪式雙足在不平衡時無法自己穩定地「躺」在地上：腿掃描顯示機身只有把腿往後甩才碰得到地，跪姿則會把體重壓在四連桿銷上。因此改用專用站架，讓機器人<b>坐上去休息、從上面起身</b>。站架用剩下的 3030 L300 (8 支中用 4 支) 做，輕便、不會在行走時卡到。</p>
+
+  <figure><img src="../figures/render/docked_closeup.png" style="height:90mm;object-fit:cover"><figcaption><span class="fn">圖 3-1</span>停靠狀態 (模擬 t = 24 s 的位姿)：機身坐在座板上，前緣頂住前擋板，左右被薄導軌夾住；腿收到 d = 150 mm，輪子離地 21 mm。</figcaption></figure>
+
+  <h3>設計流程：先概念、後 SolidWorks</h3>
+  <p>先用 build123d 快速概念 (含機器人蹲姿簡化外形) 檢查間隙，確認後才在 SolidWorks 做可修改的完整模型。概念階段把導軌外擴改成「內側導入斜面」，因為外擴版在站姿時離小腿只剩 8 mm。</p>
+  <div class="grid3">
+    <figure class="frame contain"><img src="../figures/cad/dock_stand_iso.png" style="height:38mm"><figcaption><span class="fn">圖 3-2</span>概念：機器人包絡 (d ≈ 171) 坐在站架上。</figcaption></figure>
+    <figure class="frame contain"><img src="../figures/cad/dock_stand_side.png" style="height:38mm"><figcaption><span class="fn">圖 3-3</span>概念側視：腿跨在站架兩側。</figcaption></figure>
+    <figure class="frame contain"><img src="../figures/cad/dock_stand_front.png" style="height:38mm"><figcaption><span class="fn">圖 3-4</span>概念前視：導軌 / 腿間隙。</figcaption></figure>
+  </div>
+  <div class="grid2">
+    <figure class="frame contain"><img src="../figures/cad/dock_sw_iso.png" style="height:34mm"><figcaption><span class="fn">圖 3-5</span>SolidWorks dock_stand.SLDASM (干涉 0)。</figcaption></figure>
+    <figure class="frame contain"><img src="../figures/cad/dock_sw_exploded.png" style="height:34mm"><figcaption><span class="fn">圖 3-6</span>SolidWorks 爆炸視圖：導軌、擋板、座板、立柱、底軌。</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h3>結構與定位元件</h3>
+  <table>
+    <tr><th style="width:15%">零件</th><th>規格</th><th style="width:28%">功能</th></tr>
+    <tr><td>底軌 × 2</td><td>3030 L300，沿行進方向，y ±120，下墊 3 mm 橡膠腳</td><td>著地、抗翻</td></tr>
+    <tr><td>立柱 × 2</td><td>3030 L300，z 33–333；底部 4 個、頂部 2 個 3030 角碼</td><td>支撐座板</td></tr>
+    <tr class="hl"><td>座板</td><td>6061-T6 6 mm，270 × 424，R10 角；M8 沉頭鎖立柱；建議貼 UHMW-PE 滑條</td><td>承受整機 311 N，頂面高 339 mm</td></tr>
+    <tr class="hl"><td>左右導軌</td><td>6061 8 × 12 mm，內面距機身側 2 mm；後端 29 mm 長、6 mm 內側導入斜面；M4 由下鎖</td><td>橫向定位 ±2 mm，導入可修正 ±8 mm</td></tr>
+    <tr class="hl"><td>前擋板</td><td>6061 6 × 25 × 420，內面在機身前緣前方 0.5 mm；M4 由下鎖</td><td>前後定位 (每次停在同一點)</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <div class="tcap">間隙檢查 (保守包絡)</div>
+      <table>
+        <tr><th>狀態</th><th>最近的一對</th><th class="num">間隙</th></tr>
+        <tr><td>停靠</td><td>大腿 ↔ 導軌</td><td class="num">12 mm</td></tr>
+        <tr><td>進場 (−40 mm)</td><td>膝支架凸柱 ↔ 座板</td><td class="num">20 mm</td></tr>
+        <tr><td>站姿</td><td>小腿 ↔ 導軌/擋板</td><td class="num">≥ 17 mm</td></tr>
+        <tr><td>站姿</td><td>機身底 ↔ 座板</td><td class="num">163 mm</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="tcap">BOM (SolidWorks asm_bom)</div>
+      <table>
+        <tr><th>零件</th><th class="num">數量</th><th class="num">單重 kg</th></tr>
+        <tr><td>stand_saddle_plate (6061-T6)</td><td class="num">1</td><td class="num">1.846</td></tr>
+        <tr><td>extrusion_3030_L300 (6063-T5)</td><td class="num">4</td><td class="num">0.333</td></tr>
+        <tr><td>stand_guide_L / R (6061-T6)</td><td class="num">1 + 1</td><td class="num">0.060</td></tr>
+        <tr><td>stand_front_stop (6061-T6)</td><td class="num">1</td><td class="num">0.169</td></tr>
+        <tr><td>bracket_3030_28x28</td><td class="num">6</td><td class="num">0.016</td></tr>
+        <tr><td><b>合計 (不含螺絲、橡膠腳)</b></td><td class="num"></td><td class="num"><b>3.56</b></td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="muted" style="font-size:8.4pt">加工檔：<span class="mono">cad/v1/print/v1_stand_saddle_plate_x1.step</span>、<span class="mono">v1_stand_guide_L_x1</span>、<span class="mono">v1_stand_guide_R_x1</span>、<span class="mono">v1_stand_front_stop_x1</span>、<span class="mono">v1_extrusion_3030_L300_x4</span>、組合參考 <span class="mono">v1_dock_stand_assembly_ref.step</span>。</p>
+
+  <h3>停靠程序 (經模擬修正後的版本)</h3>
+  <ol class="steps">
+    <li><b>駛近</b>：平衡站姿 (髖高 588) 開到機身前緣在導軌導入段後方 (站架中心後 0.26 m)。</li>
+    <li><b>蹲低</b>：邊平衡邊蹲到髖高 431，機身底懸在座板上方 6 mm，但低於導軌頂 (12 mm)。</li>
+    <li><b>滑入</b>：平衡著以 0.08 m/s 前進；導入斜面與導軌把機身推正，前緣頂到前擋板即到位。</li>
+    <li><b>坐下</b>：關平衡、收腿到 d = 150 mm → 機身完全坐在座板，輪子離地約 2 cm。</li>
+    <li><b>起身</b>：反向：伸腿到輪子著地 → 開 LQR → 一邊平衡一邊升到 588 → 往前開離 (機身底 0.50 m 高過擋板 0.364 m)。</li>
+  </ol>
+  <div class="note"><b>與原概念的差異。</b>原規劃「在終點後 40 mm 坐上座板，再用輪子推到擋板」，模擬證實不可行：坐著用輪推，反作用力矩會把機身前端翹起；LQR 平衡中輕壓座板推進，倒單擺要先後滾才能前傾加速，前傾被座板擋住，結果一路後退。因此改為「懸空 6 mm 滑入、到位後才坐下」。</div>
+</section>
+
+<!-- ======================= 04 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">04</div><div><span class="en">ELECTRICAL</span><h2>電路規劃</h2></div></div>
+  <p class="lead">參考無人機的電源分配板 (PDB)：電池經 <b>XT60</b> 進一塊整合板，板上做防火花上電與主保險絲，再分成<b>左腿 / 右腿各一路 15 A</b> (每路帶 3 顆馬達，合計 30 A)。訊號功能整合在同一塊板的另一區，必要時可沿 V-cut 拆成獨立訊號板。電池採用<b>帶 CAN 監控的智慧 BMS</b>。<b>分電板在定版前，先用電源供應器讓機器人實際做到各姿態、量測電流後再確認規格</b> (§4.4)。</p>
+  <figure class="frame"><img src="../figures/elec/power.png"><figcaption><span class="fn">圖 4-1</span>電源配置 (規劃版，待實測定版)。原始檔 <span class="mono">docs/figures/elec/power.drawio</span>，由 <span class="mono">gen_elec.py</span> 產生，也可直接用 draw.io 編輯。</figcaption></figure>
+  <div class="grid2">
+    <div>
+      <div class="tcap">線材與保護 (規劃值)</div>
+      <table>
+        <tr><th>迴路</th><th>線 / 接頭</th><th>保護</th></tr>
+        <tr><td>電池 → 板</td><td>12 AWG · XT60</td><td>主保險絲 30 A、熱插拔斷路 35 A</td></tr>
+        <tr class="hl"><td>每腿主幹 (×2)</td><td>14 AWG · XT60</td><td>15 A 刀型保險絲 (58 V DC 級) + 熔斷 LED</td></tr>
+        <tr><td>腿根分線 → 馬達 (×6)</td><td>16 AWG · 依馬達接頭</td><td>腿根分線電容板 470 µF</td></tr>
+        <tr><td>邏輯電 (DC-DC 輸入)</td><td>板上走線</td><td>3 A，取自開關前</td></tr>
+        <tr><td>CAN-L / CAN-R / CAN-C</td><td>24 AWG 雙絞 · GH 4P</td><td>兩端 120 Ω</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="tcap">功率預算 (估計值，以 §4.4 實測取代)</div>
+      <table>
+        <tr><th>狀態</th><th class="num">估計功率</th><th class="num">48 V 電流</th></tr>
+        <tr><td>站立平衡</td><td class="num">120–200 W</td><td class="num">2.5–4.2 A</td></tr>
+        <tr><td>1 m/s 行駛 (增量)</td><td class="num">+30–60 W</td><td class="num">+0.6–1.3 A</td></tr>
+        <tr><td>主控 + 感測</td><td class="num">20–30 W</td><td class="num">0.4–0.6 A</td></tr>
+        <tr class="hl"><td>停靠 (腿只撐輪重)</td><td class="num">40–70 W</td><td class="num">0.8–1.5 A</td></tr>
+        <tr><td>停靠且馬達斷電</td><td class="num">~15 W</td><td class="num">0.3 A</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="info"><b>為什麼每腿一路 15 A。</b>先前的雙腿機 (10 顆 RobStride) 負重行走時，總電流都沒有超過 30 A；這台只有 6 顆，所以每腿 3 顆共用一路 15 A，兩路合計 30 A，剛好等於 XT60 的持續額定。比起每顆一路，配線與保險絲數量少很多；一條腿短路只斷那條腿，另一條腿仍有電可以控制倒地姿態。</div>
+</section>
+
+<section>
+  <h3>4.1 參考：開源人形機器人的電源架構</h3>
+  <p>RoboParty 的開源人形機器人 <b>RP1 (ROBOTO 01)</b> [6] 在 GitHub 公開了完整硬體 (架構文件、14 塊 PCB 的 Gerber / BOM / 3D、線束圖)，其電源與匯流排的做法和這台的需求很接近；mjbots 的 power_dist [7] 則是有防火花預充、過流限制與 XT30 扇出的現成分電板範例。</p>
+  <figure class="frame contain"><img src="../figures/paper/rp1_arch.png" style="height:86mm"><figcaption><span class="fn">圖 4-2</span>RP1 整機硬體架構：48 V 主電池、主控板統一做上電時序與分配、5 路 CAN-FD 依部位分段、急停直接切執行器、電機端就近放電容板。<span class="src">來源：RoboParty RP1_hardware [6]，00_Docs/RP1_Hardware_Architecture.pdf (CC BY-SA 4.0)</span></figcaption></figure>
+  <table>
+    <tr><th style="width:26%">參考做法</th><th>來源</th><th>本機採用方式</th></tr>
+    <tr class="hl"><td>匯流排 / 供電依部位分段</td><td>RP1：5 路 CAN-FD 各接一個部位，單段故障不影響整機</td><td>左腿 / 右腿各一路 CAN + 各一路 15 A 電源；BMS 另一路 CAN-C</td></tr>
+    <tr><td>電機端電容板 (MCAP)</td><td>RP1：電容板就近裝在電機端，吸收換向尖峰、穩定母線</td><td>腿根分線電容板：1 分 3 + 470 µF 63 V，順便吸收下蹲與煞車時的回充</td></tr>
+    <tr><td>急停不經作業系統</td><td>RP1：急停硬線 / 433 MHz 進 MCU，直接切執行器</td><td>急停常閉接點直接拉熱插拔 UVLO；Jetson 只讀狀態</td></tr>
+    <tr><td>上電時序 / 防火花</td><td>RP1：主控逐級上電；mjbots power_dist：預充 + 過流限制 + 6× XT30</td><td>LM5069 限流上電 (取代預充電阻 + 接觸器)；邏輯電先上、馬達電後上</td></tr>
+    <tr><td>不採用</td><td>RP1：30 V 熱插拔備用小電池</td><td>本機靠站架停靠充電，不需要不斷電換電池</td></tr>
+  </table>
+</section>
+
+<section>
+  <h3>4.2 整合單板 or 獨立訊號板？</h3>
+  <table>
+    <tr><th style="width:18%">方案</th><th>優點</th><th>缺點</th><th style="width:14%">結論</th></tr>
+    <tr class="hl"><td>A. 整合單板 (PDB-S)</td><td>線束最少、一塊板鎖中層板；BEC 的 5 V / 3.3 V 直接供訊號區；急停狀態在板內走線</td><td>48 V 大電流與 CAN 共板，要靠分區與單點接地控制雜訊</td><td><b>採用</b></td></tr>
+    <tr><td>B. 電源板 + 訊號板</td><td>雜訊隔離最好、訊號板可單獨改版 (RP1 也是電源 / 主控 / 背板分開)</td><td>多一組板間排線與固定點</td><td>保留 (V-cut)</td></tr>
+  </table>
+  <p>做法是兩者兼顧：電源區與訊號區之間只靠一組 2×5 排針 (5 V、3.3 V、GND、急停狀態) 連接，中間是 V-cut 且兩側不走線。第一版直接整片使用；如果實測 CAN 誤碼或雜訊問題，沿 V-cut 掰開、用排線接回，就變成方案 B。</p>
+  <figure class="frame contain"><img src="../figures/elec/board.png" style="height:88mm"><figcaption><span class="fn">圖 4-3</span>PDB-S 板面配置 (示意，150 × 100 mm，實測定版後可縮小)。左 / 右腿兩路 XT60 輸出與 15 A 保險絲在上緣；訊號區在右側 V-cut 之後。原始檔 <span class="mono">docs/figures/elec/board.drawio</span>。</figcaption></figure>
+  <div class="keep"><div class="tcap">主要元件 (建議，實測後確認)</div>
+  <table>
+    <tr><th style="width:22%">功能</th><th>元件</th><th>備註</th></tr>
+    <tr><td>防火花 / 熱插拔</td><td>TI LM5069 (9–80 V) + 2× 100 V N-MOSFET</td><td>上電限流取代預充電阻 + 接觸器；斷路 35 A；UVLO 腳接急停與 MOTOR_EN</td></tr>
+    <tr><td>每腿保險絲</td><td>Littelfuse MINI 58 V 系列 15 A (997 系列) + 板上座</td><td>一般 32 V 汽車保險絲<b>不可</b>用；並熔斷指示 LED</td></tr>
+    <tr><td>母線電容 / 突波</td><td>板上 4× 220 µF 63 V + TVS (58–60 V)；腿根各 470 µF 63 V</td><td>13S 滿電 54.6 V；RobStride 輸入上限 60 V</td></tr>
+    <tr><td>邏輯電</td><td>48 → 19 V 5 A DC-DC、48 → 12 / 5 V BEC</td><td>取自熱插拔前 → 急停不斷主控</td></tr>
+    <tr><td>BMS CAN 收發器</td><td>SN65HVD230 (3.3 V)</td><td>接 Jetson J17 內建 CAN (mttcan)；J17 預設未焊排針</td></tr>
+    <tr><td>急停狀態</td><td>光耦 (如 PC817) → Jetson GPIO</td><td>使用急停的第二組常閉接點</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h3>4.3 通訊與 BMS</h3>
+  <figure class="frame"><img src="../figures/elec/comm.png"><figcaption><span class="fn">圖 4-4</span>通訊與控制拓樸：左腿 / 右腿各一路 1 Mbps CAN 菊鍊 (ID 1–6)，BMS 獨立一路 CAN-C。原始檔 <span class="mono">docs/figures/elec/comm.drawio</span>。</figcaption></figure>
+  <div class="grid2">
+    <div>
+      <p>CAN 每條腿一條菊鍊：板上 CAN 埠 → 髖 → 膝 → 輪，兩端 120 Ω (1 Mbps 下分支要短於約 0.3 m)。50 Hz 控制時每路約 300 frames/s，<b>匯流排負載約 4%</b>，500 Hz 也只約 39%。</p>
+      <p>BMS 的 CAN 速率 (常見 250 / 500 kbps) 和馬達不同，所以獨立成 CAN-C，用 Jetson 內建的 CAN 控制器 + 板上收發器，不佔 USB-CAN 的兩個通道。</p>
+      <p class="muted" style="font-size:8.4pt">BMS 需求：13S、持續放電 ≥ 30 A、共口 (充放同口)、CAN 2.0B 且有公開協定文件 (例如 Daly / JK 的 CAN 版)。驅動依實際型號撰寫。</p>
+    </div>
+    <div>
+      <div class="tcap">BMS (CAN) 資料用途</div>
+      <table>
+        <tr><th>資料</th><th>控制端動作</th></tr>
+        <tr><td>SOC &lt; 25%</td><td>結束任務、自動回站架停靠</td></tr>
+        <tr class="hl"><td>SOC &lt; 15% 或單體 &lt; 3.3 V</td><td>就地蹲低、停止行走 (避免 BMS 斷電時直接倒地)</td></tr>
+        <tr><td>電流 / 功率</td><td>記錄實際功耗，與 §4.4 實測對照</td></tr>
+        <tr><td>溫度、告警位元</td><td>降低扭力上限 / 停機並記錄</td></tr>
+        <tr><td>充電狀態</td><td>確認站架頂針有接觸 (停靠成功)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="keep"><h3>4.4 定版前實測：電源供應器供電</h3>
+  <p>分電板先不急著打樣。先用直流電源供應器取代電池、臨時保險絲與分線接上 6 顆馬達，讓機器人實際做到各個姿態，量每條腿的電流，再決定保險絲、線徑與板子尺寸。</p>
+  <figure class="frame"><img src="../figures/elec/bench.png"><figcaption><span class="fn">圖 4-5</span>實測接線：電源供應器 → 防逆流二極體 → 母線電容 + 煞車電阻 → 左 / 右腿臨時 15 A 保險絲 → 鉤表 → 3 顆馬達。原始檔 <span class="mono">docs/figures/elec/bench.drawio</span>。</figcaption></figure></div>
+  <div class="grid2">
+    <div>
+      <div class="tcap">測試項目與要記錄的值</div>
+      <table>
+        <tr><th>姿態 / 動作</th><th>記錄</th></tr>
+        <tr><td>① 吊架：腿 PD 保持、各關節掃角</td><td>每腿持續電流、各馬達 iq</td></tr>
+        <tr><td>② 站姿 d = 334 靜止 1 min</td><td>持續電流 (校正功率預算)</td></tr>
+        <tr><td>③ 蹲姿 d = 170 靜止 1 min</td><td>持續電流 (膝負載最大)</td></tr>
+        <tr class="hl"><td>④ 站架坐下 → 起身</td><td>峰值電流、母線電壓 (坐下回充)</td></tr>
+        <tr><td>⑤ 原地平衡、前後 0.5 / 1 m/s、急煞</td><td>峰值、急煞時母線電壓上升</td></tr>
+        <tr><td>⑥ 推擾、小坡 (選做)</td><td>峰值</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="tcap">定版規則</div>
+      <table>
+        <tr><th>項目</th><th>依據</th></tr>
+        <tr><td>每腿保險絲</td><td>實測 1 s 級峰值 × 1.5，取標準值 (預期 15 A 內)</td></tr>
+        <tr><td>主保險絲 / XT60</td><td>兩腿同時峰值 + 邏輯電；若 &gt; 25 A 改 XT90</td></tr>
+        <tr><td>線徑</td><td>看持續電流；14 AWG 主幹 / 16 AWG 分線是否可再細</td></tr>
+        <tr><td>電容 / 煞車</td><td>坐下、急煞時母線上升量 → 決定腿根電容大小、是否要煞車電阻</td></tr>
+        <tr><td>板子尺寸</td><td>只剩 2 路輸出 → 可縮到約 120 × 80</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="note"><b>注意：電源供應器不能吸收回充。</b>下蹲、坐下、輪子減速時，馬達會把能量灌回母線，電壓會上升，輕則電供 OVP 跳脫，重則損壞電供。所以電供後面要串防逆流二極體，二極體後放母線電容 + 煞車電阻模組 (或並一顆小電池吸收)。電供限流先設 10 A，馬達扭力上限先 30%，會讓馬達動的程式由使用者執行、隨時可 Ctrl-C。</div>
+</section>
+
+<section>
+  <h3>4.5 安全層級</h3>
+  <table>
+    <tr><th style="width:18%">層級</th><th>機制</th><th>觸發</th></tr>
+    <tr><td>硬體</td><td>急停常閉接點拉低熱插拔 UVLO → MOSFET 關斷 → 兩腿馬達同時斷電；主控不斷電</td><td>人按下</td></tr>
+    <tr><td>硬體</td><td>每腿 15 A 保險絲、主保險絲 30 A、熱插拔斷路 35 A</td><td>短路 / 過流</td></tr>
+    <tr><td>電池</td><td>BMS 過放 / 過流 / 過溫保護；事前經 CAN 預警</td><td>電池端</td></tr>
+    <tr><td>韌體</td><td>RobStride 內建過流 / 過溫 / 通訊逾時保護</td><td>馬達端</td></tr>
+    <tr><td>軟體看門狗</td><td>腿軟化 (低 Kp)、輪力矩歸零；必要時拉低 MOTOR_EN</td><td>IMU 傾角 &gt; 35°、通訊中斷、急停狀態</td></tr>
+    <tr><td>流程</td><td>軟啟動 (扭力上限漸增)；會讓馬達動的程式由使用者執行並可 Ctrl-C</td><td>每次上電</td></tr>
+  </table>
+  <div class="info"><b>停靠時可以只關馬達電。</b>MOTOR_EN 與急停並聯在 UVLO 上 (任一個拉低就關斷)，所以 Jetson 可以在坐上站架後關掉馬達電，自己保持開機。腿會垂下到輪子著地 (d ≈ 171)，機身仍穩坐在座板上。急停後輪子若還在轉，回充電流經 MOSFET 本體二極體回到電池，母線不會過壓。站架座板可加一組彈簧頂針接 BMS 充電口，導軌 + 前擋板就是對位機構 (模擬重複精度 ±1 mm)。</div>
+</section>
+
+<!-- ======================= 05 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">05</div><div><span class="en">MODEL &amp; CONTROL</span><h2>模擬模型與控制</h2></div></div>
+  <h3>從 CAD 到模擬：每次改 CAD 都重跑</h3>
+  <p>SolidWorks 組合件 → <span class="mono">sw_extract.py</span> (COM 讀每個元件位姿、質量、重心、慣量) → <span class="mono">step2stl.py</span> → <span class="mono">gen_robot.py</span> → URDF (Isaac Lab) + MJCF (MuJoCo)。本版新增的中層板、角碼、提把、前板都已進入模型，質量由 26.6 kg 更新為 31.7 kg。</p>
+  <table>
+    <tr><th>剛體</th><th class="num">質量 kg</th><th>內容</th></tr>
+    <tr><td>base_link</td><td class="num">21.01</td><td>機身方箱、電池/電子件、4 顆 RS04 本體、膝支架/包覆件、曲柄</td></tr>
+    <tr><td>thigh × 2</td><td class="num">1.17</td><td>大腿、膝軸、連桿、銷、軸承</td></tr>
+    <tr><td>shank × 2</td><td class="num">2.04</td><td>小腿、RS03 本體、固定環、罩殼</td></tr>
+    <tr><td>wheel × 2</td><td class="num">2.13</td><td>輪組、碟片、轉接座、RS03 輸出盤</td></tr>
+  </table>
+  <div class="info"><b>膝關節映射。</b>平行四連桿讓膝馬達角 = 小腿絕對角 q<sub>s</sub> = q<sub>hip</sub> + q<sub>knee</sub>。MJCF 用 fixed tendon (hip + knee) 掛膝馬達；廣義力 Q<sub>hip</sub> = τ<sub>hip</sub> + τ<sub>knee motor</sub>、Q<sub>knee</sub> = τ<sub>knee motor</sub>。RL 策略的觀測與動作都用馬達角。</div>
+
+  <div class="grid-23">
+    <figure class="frame contain"><img src="../figures/paper/ascento_fig4_wip_model.png" style="height:58mm"><figcaption><span class="fn">圖 5-1</span>輪式倒單擺 (WIP) 模型。<span class="src">來源：Klemm et al. [2]</span></figcaption></figure>
+    <div>
+      <h3 style="margin-top:0">LQR 基準控制器</h3>
+      <p>狀態 [x, φ, ẋ, φ̇] (φ = 輪軸→重心連線的前傾角)，輸入 = 兩輪總力矩；轉向用差動 P。參數直接由 MuJoCo 模型的質量分佈算：機身 27.4 kg、輪 2.13 kg、重心距輪軸 0.362 m、機身俯仰慣量 1.37 kg·m²；Q = diag(20, 400, 30, 10)、R = 0.05。</p>
+      <p>站姿 K = [−20, −209, −43, −43]。</p>
+    </div>
+  </div>
+
+  <h3>本版新增：可變髖高的控制</h3>
+  <table>
+    <tr><th style="width:26%">元件</th><th>做法</th><th>原因</th></tr>
+    <tr><td>髖高增益排程</td><td>在 h = 0.395–0.600 m 取 12 點各解一次 LQR，執行時內插 (K<sub>φ</sub> −171 → −211)</td><td>蹲低時重心變低、慣量變小，固定增益會過衝</td></tr>
+    <tr class="hl"><td>重心置中輪位</td><td>每個髖高求輪軸前後位置 x<sub>w</sub> (−19 ~ −22 mm)，讓機身水平時重心剛好在輪軸正上方</td><td>重心在髖後方 14 mm；若輪在髖正下方，平衡時機身會前傾 4.5°，機身底的前緣先碰座板</td></tr>
+    <tr><td>腿 PID</td><td>Kp 600、Kd 15、Ki 3000 (積分限 ±60 N·m)；初始化時預載重力力矩</td><td>純 PD (Kp 400) 在負載下髖高下沉 46 mm，停靠高度不準</td></tr>
+    <tr><td>停靠狀態機</td><td>9 個階段 (見下表)，以接觸力 / 位置 / 時間切換</td><td>平衡與「坐著」兩種模式要安全交接</td></tr>
+  </table>
+  <figure class="frame"><img src="../figures/sim/gain_schedule.png"><figcaption><span class="fn">圖 5-2</span>增益排程 (由 MuJoCo 模型在 24 個髖高逐點計算)。蹲低時重心距輪軸由 362 mm 降到約 230 mm，所需俯仰增益變小；輪軸要比髖往後 19–22 mm，機身才能水平平衡。</figcaption></figure>
+  <div class="tcap">停靠 / 起身狀態機</div>
+  <table>
+    <tr><th>階段</th><th>控制模式</th><th>切換條件</th></tr>
+    <tr><td>駛近</td><td>LQR，位置環 v = clip(1.2·e, ±0.45)、加速度 0.6 m/s²</td><td>|e| &lt; 5 mm 且靜止</td></tr>
+    <tr><td>蹲低</td><td>LQR + 髖高 0.588 → 0.431 (3 s, smoothstep)</td><td>3.5 s</td></tr>
+    <tr><td>滑入</td><td>LQR，v* = 0.08 m/s</td><td>前擋板法向力 &gt; 20 N 後再推 0.3 s</td></tr>
+    <tr><td>坐下</td><td>先 LQR 降到碰座板 (0.4 s)，再關平衡、腿 → d = 150</td><td>3 s</td></tr>
+    <tr><td>停靠</td><td>只有腿 (撐輪重)；輪阻尼</td><td>起身指令</td></tr>
+    <tr><td>伸腿</td><td>腿 → 輪子剛著地</td><td>1.7 s</td></tr>
+    <tr><td>起身</td><td>LQR + 髖高 0.424 → 0.588 (3 s)</td><td>3.2 s</td></tr>
+    <tr><td>平衡 / 離開</td><td>LQR，v* 0 → 0.6 m/s</td><td>指令</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 06 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">06</div><div><span class="en">SIMULATION RESULTS</span><h2>模擬結果</h2></div></div>
+  <p class="lead">MuJoCo 2 ms 步長、無畫面執行；同一份軌跡再送進 Blender 渲染。下列多重曝光圖中，半透明的是較早時刻的位姿，實色是最後時刻。</p>
+  <figure><img src="../figures/render/dock_approach_sequence.png" style="height:96mm;object-fit:cover"><figcaption><span class="fn">圖 6-1</span>駛近與停靠 (t = 1.6 / 3.0 / 4.4 / 13.6 / 24 s)：從 2.4 m 外平衡駛近，在導軌後方蹲低，滑入後坐在站架上。</figcaption></figure>
+  <figure><img src="../figures/render/standup_leave_sequence.png" style="height:96mm;object-fit:cover"><figcaption><span class="fn">圖 6-2</span>起身與離開 (t = 29.2 / 35.5 / 37.0 s)：伸腿著地後 LQR 接手，機身離開座板升到站姿 (半透明，下方可見站架)，再跨過前擋板往前開走。</figcaption></figure>
+</section>
+
+<section>
+  <div class="keep"><h3>停靠 / 起身時序</h3>
+  <div class="grid-32">
+    <figure class="frame"><img src="../figures/sim/dock_timeline.png"><figcaption><span class="fn">圖 6-3</span>停靠全流程時序 (左腿)。灰帶 = 交替的階段。</figcaption></figure>
+    <div>
+      <table>
+        <tr><th>指標</th><th class="num">結果</th></tr>
+        <tr><td>停靠位置 x / y</td><td class="num">−0.1 / +0.2 mm</td></tr>
+        <tr><td>停靠偏航</td><td class="num">0.0°</td></tr>
+        <tr><td>輪子離地</td><td class="num">21 mm</td></tr>
+        <tr><td>座板承重</td><td class="num">311 N (全重)</td></tr>
+        <tr><td>停靠機身俯仰</td><td class="num">0.0°</td></tr>
+        <tr><td>起身離座時間</td><td class="num">開 LQR 後 0.7 s</td></tr>
+        <tr><td>起身俯仰擺動</td><td class="num">−0.1 ~ +0.4°</td></tr>
+        <tr class="hl"><td>起身髖/膝峰值</td><td class="num">43.2 / 43.0 N·m</td></tr>
+        <tr><td>停靠時腿力矩</td><td class="num">15 / 11 N·m</td></tr>
+      </table>
+      <p style="font-size:8.6pt">起身峰值 43 N·m 略超過 RS04 額定 40 N·m，但只持續約 1 s，遠低於峰值 120 N·m；與先前靜力估計 (≈ 38 N·m) 一致，多出的部分是加速度與接觸轉移。</p>
+    </div>
+  </div></div>
+  <h3>停靠重複性 (橫向偏差掃描)</h3>
+  <table>
+    <tr><th>進場橫向偏差</th><th>蹲低位置</th><th>結果</th><th class="num">停靠 x</th><th class="num">停靠 y</th><th class="num">偏航</th></tr>
+    <tr><td>0 mm</td><td>−0.26 m</td><td>OK</td><td class="num">−0.1 mm</td><td class="num">+0.1 mm</td><td class="num">0.00°</td></tr>
+    <tr><td>+3 mm</td><td>−0.26 m</td><td>OK</td><td class="num">+2.1 mm</td><td class="num">+1.1 mm</td><td class="num">0.00°</td></tr>
+    <tr><td>−5 mm</td><td>−0.26 m</td><td>OK</td><td class="num">+2.1 mm</td><td class="num">+0.6 mm</td><td class="num">+0.04°</td></tr>
+    <tr><td>+8 mm</td><td>−0.26 m</td><td>OK</td><td class="num">+2.1 mm</td><td class="num">−0.2 mm</td><td class="num">−0.08°</td></tr>
+    <tr class="hl"><td>−5 / +8 mm</td><td>−0.04 m (原概念)</td><td>失敗：機身落在導軌頂</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+  </table>
+  <p>結論：<b>要在導入段後方蹲低</b>，導入斜面 (6 mm / 29 mm) 才有作用；此時 ±8 mm 的進場誤差都會被修正到 ±1.1 mm 內，足以讓充電頂針對準。</p>
+</section>
+
+<section>
+  <div class="keep"><h3>地形：坡道與小型障礙物 <span class="tag">同一個 LQR 基準，0.8 m/s 巡航</span></h3>
+  <figure><img src="../figures/render/terrain_ramp_sequence.png" style="height:88mm;object-fit:cover"><figcaption><span class="fn">圖 6-4</span>8° 上坡 → 平台 → 下坡 (t = 3.0 / 4.4 / 5.6 / 6.9 s)。坡道上機身自動前/後傾約 6°，讓重心保持在輪軸上方。</figcaption></figure></div>
+  <div class="grid2">
+    <figure><img src="../figures/render/terrain_obstacles_sequence.png" style="height:62mm;object-fit:cover"><figcaption><span class="fn">圖 6-5</span>越障 (t = 8.85 / 10.5 / 11.45 s)：壓過 3 cm 減速丘 → 上 2 cm 台階 → 下台階。</figcaption></figure>
+    <figure><img src="../figures/render/terrain_bump_closeup.png" style="height:62mm;object-fit:cover"><figcaption><span class="fn">圖 6-6</span>輪子壓上 3 cm 減速丘的瞬間。</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div class="grid-32">
+    <figure class="frame"><img src="../figures/sim/terrain_profile.png"><figcaption><span class="fn">圖 6-7</span>地形剖面、速度、機身俯仰與輪力矩 (對位置作圖)。</figcaption></figure>
+    <div>
+      <table>
+        <tr><th>區段</th><th class="num">平均速度</th><th class="num">俯仰</th><th class="num">輪力矩峰值</th></tr>
+        <tr><td>上坡 8°</td><td class="num">0.61 m/s</td><td class="num">+0.4 ~ +6.2°</td><td class="num">5.5 N·m</td></tr>
+        <tr><td>平台</td><td class="num">0.76 m/s</td><td class="num">+0.7 ~ +6.2°</td><td class="num">5.5 N·m</td></tr>
+        <tr><td>下坡 8°</td><td class="num">1.02 m/s</td><td class="num">−6.3 ~ +0.8°</td><td class="num">5.5 N·m</td></tr>
+        <tr><td>減速丘 3 cm</td><td class="num">0.69 m/s</td><td class="num">−1.4 ~ +5.2°</td><td class="num">8.6 N·m</td></tr>
+        <tr><td>台階 2 cm</td><td class="num">0.78 m/s</td><td class="num">−0.7 ~ +3.7°</td><td class="num">7.7 N·m</td></tr>
+      </table>
+      <div class="note"><b>限制。</b>0.5 m/s 時會卡在 3 cm 減速丘前：靜態爬上需要兩輪合計約 42 N·m，相當於機身前傾約 25°，LQR 基準不會這樣做。0.8 m/s 以上靠動量通過 (越過瞬間輪子卸載約 20 ms)。要低速越障需要 RL 策略或腿主動抬升 — 這正是 RAIWAY [1] 的接觸感知控制要解決的問題。</div>
+    </div>
+  </div>
+  <h3>平地基準 (固定站姿 LQR，模型更新後重跑)</h3>
+  <table>
+    <tr><th>情境</th><th>結果</th></tr>
+    <tr><td>站立</td><td>俯仰 +0.11 ± 0.16°，輪力矩 &lt; 0.2 N·m</td></tr>
+    <tr><td>前進 0.8 m/s</td><td>實際 0.819 m/s，俯仰 0.61 ± 0.98°</td></tr>
+    <tr><td>後退 −0.5 m/s</td><td>實際 −0.526 m/s</td></tr>
+    <tr><td>原地轉 0.8 rad/s</td><td>0.62 rad/s (只用 P 控制)</td></tr>
+    <tr><td>前推 80 N × 0.2 s</td><td>恢復，輪力矩峰值 3.9 N·m</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 07 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">07</div><div><span class="en">LEARNING-BASED CONTROL</span><h2>學習控制路線</h2></div></div>
+  <p class="lead">LQR 是第一個上實機的控制器，也是比較基準。下一步用 PPO 訓練速度追蹤策略；停靠/起身狀態機與增益排程可以保留作為「安全模式」。</p>
+  <div class="grid2">
+    <figure class="frame contain"><img src="../figures/paper/rudin_fig1_parallel_rl.png" style="height:46mm"><figcaption><span class="fn">圖 7-1</span>大量並行環境的強化學習：數千個機器人同時訓練，幾分鐘學會行走。<span class="src">來源：Rudin et al. [3], Fig. 1</span></figcaption></figure>
+    <figure class="frame"><img src="../figures/paper/lee_fig1_urban.png" style="height:46mm;object-fit:cover"><figcaption><span class="fn">圖 7-2</span>輪腿機器人在城市環境中的自主導航與運動。<span class="src">來源：Lee et al. [4], Fig. 1</span></figcaption></figure>
+  </div>
+  <table>
+    <tr><th style="width:20%">項目</th><th>設計</th></tr>
+    <tr><td>觀測</td><td>投影重力 (3)、機身角速度 (3)、腿 4 個馬達角與角速度 (膝用馬達角)、輪角速度 (2)、上一步動作 (6)、指令 [vx, yaw_rate, 高度] (3)；加 2–3 步歷史</td></tr>
+    <tr><td>動作</td><td>腿 4 個：目標角偏移 (相對站姿，× 0.25 rad) → 馬達 PD；輪 2 個：目標速度或力矩</td></tr>
+    <tr><td>頻率</td><td>策略 50 Hz，物理 500 Hz</td></tr>
+    <tr><td>獎勵</td><td>速度追蹤、轉速追蹤、機身直立、高度追蹤、動作平滑、力矩/功率、關節極限、左右對稱、跌倒懲罰</td></tr>
+    <tr><td>課程</td><td>vx ∈ [−0.5, 1.5] m/s、yaw ∈ [−1.5, 1.5] rad/s；地形由平地 → 8° 坡 → 2–3 cm 障礙 (本報告的地形場景可直接重用)</td></tr>
+    <tr><td>Domain randomization</td><td>質量 ±15%、重心 ±2 cm、摩擦 0.4–1.2、馬達力矩 ±15%、延遲 0–20 ms、IMU 雜訊/偏差、推擠、胎接觸軟度</td></tr>
+    <tr><td>驗收 (M2)</td><td>DR 下 1000 回合 × 20 s，不倒率 &gt; 98%、速度誤差 RMS &lt; 0.1 m/s、推 100 N·0.2 s 恢復率 &gt; 90%；Isaac Lab 策略需先通過 MuJoCo sim-to-sim</td></tr>
+    <tr><td>算力</td><td>本機無 NVIDIA GPU：先 MuJoCo + CPU PPO (16–32 環境)，收斂後再租雲端 GPU 跑 Isaac Lab 大規模 DR</td></tr>
+  </table>
+  <figure class="frame contain"><img src="../figures/paper/fig3_framework.png" style="height:50mm"><figcaption><span class="fn">圖 7-3</span>RAIWAY 的接觸感知訓練框架：模擬中可取得的接觸資訊先教給 teacher，再蒸餾到只用本體感測的 student。v1 之後要越障時的參考路線。<span class="src">來源：Nam et al. [1], Fig. 3</span></figcaption></figure>
+</section>
+
+<!-- ======================= 08 ======================= -->
+<section class="chapter">
+  <div class="ch-head"><div class="no">08</div><div><span class="en">ROADMAP &amp; RISKS</span><h2>里程碑、風險與下一步</h2></div></div>
+  <table>
+    <tr><th>#</th><th>里程碑</th><th>交付物</th><th>狀態</th></tr>
+    <tr><td>M0</td><td>設計凍結 + 採購</td><td>CAD v1、BOM、下單</td><td>機身/站架已定；電池待選型</td></tr>
+    <tr class="hl"><td>M1</td><td>模擬基準</td><td>URDF/MJCF、LQR、停靠/起身、地形</td><td>完成 (本報告)</td></tr>
+    <tr><td>M2</td><td>RL 訓練 (模擬)</td><td>訓練環境、策略 ONNX、評估</td><td>下一步</td></tr>
+    <tr><td>M3</td><td>到貨量測 + CAD 修正 + 組裝</td><td>實測尺寸回填、組裝</td><td>待到貨</td></tr>
+    <tr><td>M4</td><td>單腿 / 吊架測試</td><td>腿 PD、輪速、延遲量測</td><td></td></tr>
+    <tr><td>M5</td><td>實機平衡 + 站架起身</td><td>LQR 平衡、停靠狀態機上機</td><td></td></tr>
+    <tr><td>M6</td><td>實機前後行走</td><td>LQR → RL 策略</td><td></td></tr>
+  </table>
+  <h3>風險與對策</h3>
+  <table>
+    <tr><th style="width:30%">風險</th><th>影響</th><th>對策</th></tr>
+    <tr><td>起身瞬間 43 N·m 超過 RS04 額定</td><td>溫升 (短時無虞)</td><td>起身時間拉長到 4–5 s；或先用輪子前後微動找最省力的輪位</td></tr>
+    <tr><td>停靠需橫向誤差 &lt; 8 mm</td><td>落在導軌頂</td><td>導軌內上緣加 45° × 4 mm 倒角；RealSense 對位作為第二層</td></tr>
+    <tr><td>連桿 6800 軸承靜額定</td><td>間隙變大</td><td>改 HK1012 滾針 + 淬火銷或 igus 軸套</td></tr>
+    <tr><td>髖 / RS03 側向彎矩</td><td>輸出軸承壽命</td><td>查原廠允許值；必要時加支撐軸承</td></tr>
+    <tr><td>電池/電子件仍是等效外框</td><td>重心偏移</td><td>選型後更新 CAD → 重跑 URDF (流程已自動化)</td></tr>
+    <tr><td>RobStride 電源 / CAN 接頭型式未確認</td><td>線束要重做</td><td>到貨後量測，做 XT30 → 原廠接頭轉接線</td></tr>
+    <tr><td>BMS CAN 協定依廠牌不同；Jetson J17 未焊排針</td><td>電量讀不到</td><td>選有公開協定的型號；焊 J17 排針；讀不到時仍有 BMS 硬體保護</td></tr>
+    <tr><td>熱插拔 MOSFET 短路失效</td><td>急停失去斷電能力</td><td>上電自檢 (MOTOR_EN 拉低時量母線)；主保險絲仍在</td></tr>
+    <tr><td>58 V 保險絲 vs 滿電 54.6 V</td><td>餘裕小</td><td>只用 58 V DC 級；不可用 32 V 汽車保險絲</td></tr>
+    <tr><td>充氣胎接觸模型</td><td>sim-to-real 差距</td><td>量胎剛性擬合 solref；DR 涵蓋</td></tr>
+    <tr><td>低速越障能力不足</td><td>3 cm 障礙需 ≥ 0.8 m/s</td><td>RL 策略 + 腿主動抬升；參考 [1] 的接觸感知訓練</td></tr>
+  </table>
+  <h3>下一步 (依序)</h3>
+  <ol class="steps">
+    <li>電池 + CAN BMS 選型 (容量、尺寸、協定文件) → 更新 CAD 等效外框 → 重跑 URDF/MJCF。</li>
+    <li>站架加工 (座板、導軌、擋板) 與組裝；導軌內上緣倒角。</li>
+    <li>電源供應器實測各姿態電流 (§4.4) → 分電板 PDB-S 定版、打樣。</li>
+    <li>寫 gymnasium 環境 (含膝映射、致動器模型、DR、站架與地形場景) → CPU PPO。</li>
+    <li>實機控制骨架 (CAN 驅動、IMU、看門狗、LQR、停靠狀態機)，先在模擬中以同一介面跑。</li>
+    <li>吊架測試 → 實機平衡 → 實機停靠 / 起身。</li>
+  </ol>
+
+  <h3>參考文獻</h3>
+  <ol class="refs">
+    <li>K. Nam, J. Lee, D. Choi, J. Park, W. Kim, J. Hwangbo, “RAIWAY: A Large-Wheeled Bipedal Robot with Contact-Informed Blind Locomotion,” <i>IEEE Robotics and Automation Letters</i>, 2026. arXiv:2610.33172.</li>
+    <li>V. Klemm, A. Morra, C. Salzmann, F. Tschopp, K. Bodie, L. Gulich, N. Küng, D. Mannhart, C. Pfister, M. Vierneisel, F. Weber, R. Deuber, R. Siegwart, “Ascento: A Two-Wheeled Jumping Robot,” <i>IEEE ICRA</i>, 2019. arXiv:2005.11435.</li>
+    <li>N. Rudin, D. Hoeller, P. Reist, M. Hutter, “Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning,” <i>CoRL</i>, 2021. arXiv:2109.11978.</li>
+    <li>J. Lee, M. Bjelonic, A. Reske, L. Wellhausen, T. Miki, M. Hutter, “Learning robust autonomous navigation and locomotion for wheeled-legged robots,” <i>Science Robotics</i> 9(89), 2024. arXiv:2405.01792.</li>
+    <li>E. Todorov, T. Erez, Y. Tassa, “MuJoCo: A physics engine for model-based control,” <i>IEEE/RSJ IROS</i>, 2012.</li>
+    <li>RoboParty, “RP1_hardware: open-source humanoid robot RP1 hardware (architecture, PCB, harness, BOM),” GitHub, 2026. github.com/Roboparty/RP1_hardware (CERN-OHL-W-2.0 / CC BY-SA 4.0).</li>
+    <li>mjbots, “power_dist: pre-charge, over-current limiting and connector fanout board,” GitHub. github.com/mjbots/power_dist.</li>
+  </ol>
+  <p class="muted" style="font-size:8pt">文獻圖片僅作學術說明引用，版權屬原作者。模擬結果為 MuJoCo 剛體模型的數值，實機數據待 M4–M6 量測後更新。</p>
+</section>
+
+</body>
+</html>

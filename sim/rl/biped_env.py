@@ -1,0 +1,276 @@
+"""雙足輪式 v1 速度追蹤 RL 環境 (gymnasium, MuJoCo CPU)。
+
+指令: vx (前 / 後, m/s) + 轉向角速度 wz (左 / 右轉, rad/s)。
+動作 (6, 50 Hz):
+  腿 = 髖馬達角、膝馬達角 (小腿絕對角) 的目標偏移 → MIT 模式 PD (馬達端 500 Hz)
+  輪 = 輪速目標 → 速度環 (kp = 0, 只有 kd), 跟 RobStride MIT 模式可直接對應
+扭力: 每 2 ms 依 RS04 / RS03 扭力-轉速曲線限制 (motor_model.py), 不會出現馬達做不到的扭力。
+電流: 每步估算 6 顆相電流與左 / 右腿母線電流, 放在 info, 並以母線功率當作懲罰項。
+觀測只用實機拿得到的量: IMU (重力方向、角速度)、關節角 / 角速度、輪速、上一個動作、指令。
+"""
+import math
+import os
+import sys
+
+import gymnasium as gym
+import mujoco
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "mujoco"))
+from load_model import load  # noqa: E402
+from wip_ctrl import leg_ik, set_pose  # noqa: E402
+
+import motor_model as mm  # noqa: E402
+
+DT_PHYS = 0.002
+DECIM = 10                      # 50 Hz 控制
+H_NOM = 0.55                    # 標稱髖高 (m)
+LEG_KP, LEG_KD = 200.0, 8.0     # 腿 PD (K-Scale K-Bot RS04: kp 150, kd 8.7–24.7)
+WHEEL_KD = 4.0                  # 輪速環 N·m / (rad/s)
+A_LEG, A_WHEEL = 0.5, 12.0      # 動作尺度: 腿 ±0.5 rad, 輪 ±12 rad/s (≈ ±3 m/s)
+VX_MAX, WZ_MAX = 1.0, 1.5
+EP_LEN = 1000                   # 20 s
+CMD_PERIOD = 250                # 每 5 s 換指令
+
+
+def _quat_rot(q):
+    w, x, y, z = q
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
+class BipedWheelEnv(gym.Env):
+    metadata = {"render_modes": []}
+
+    def __init__(self, seed=None, randomize=True, cmd=None, push=True, visual=False):
+        self.m = load(visual=visual)
+        self.m.opt.timestep = DT_PHYS
+        self.d = mujoco.MjData(self.m)
+        self.randomize, self.fixed_cmd, self.push = randomize, cmd, push
+        self.rng = np.random.default_rng(seed)
+        m = self.m
+        self.act_id = [m.actuator(n).id for n in ("hip_L", "knee_L", "wheel_L", "hip_R", "knee_R", "wheel_R")]
+        self.qa = {n: m.jnt_qposadr[m.joint(n).id] for n in ("hip_L", "knee_L", "wheel_L", "hip_R", "knee_R", "wheel_R")}
+        self.va = {n: m.jnt_dofadr[m.joint(n).id] for n in ("hip_L", "knee_L", "wheel_L", "hip_R", "knee_R", "wheel_R")}
+        J = ("hip_L", "knee_L", "wheel_L", "hip_R", "knee_R", "wheel_R")
+        self.qi = np.array([self.qa[n] for n in J])
+        self.vi = np.array([self.va[n] for n in J])
+        self.floor = m.geom("floor").id
+        wheel_bodies = {m.body("wheel_L").id, m.body("wheel_R").id}
+        self.bad_geoms = {g for g in range(m.ngeom) if g != self.floor and m.geom_bodyid[g] not in wheel_bodies}
+        self.gyro_adr = m.sensor_adr[m.sensor("imu_gyro").id]
+        self.base_mass0 = m.body_mass[m.body("base_link").id]
+        self.floor_fric0 = m.geom_friction[self.floor].copy()
+        # 標稱站姿: 輪軸放在重心正下方 (跟 LQR 輪位排程同一個做法)
+        xw = 0.0
+        for _ in range(6):
+            set_pose(m, self.d, x=-50.0, h=H_NOM, xw=xw)
+            axle = 0.5 * (self.d.xpos[m.body("wheel_L").id] + self.d.xpos[m.body("wheel_R").id])
+            xw += self.d.subtree_com[1][0] - axle[0]
+        self.xw0 = xw
+        hip, knee = leg_ik(H_NOM, xw)
+        self.q0 = np.array([hip, hip + knee, hip, hip + knee])     # 髖馬達角, 膝馬達角 (左, 右)
+        nobs = 3 + 3 + 4 + 4 + 2 + 6 + 2
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (nobs,), np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, (6,), np.float32)
+
+    # ------------------------------------------------------------------ 狀態
+    def _motor_state(self):
+        qj = self.d.qpos[self.qi]
+        vj = self.d.qvel[self.vi]
+        q = np.array([qj[0], qj[0] + qj[1], qj[3], qj[3] + qj[4]])
+        v = np.array([vj[0], vj[0] + vj[1], vj[3], vj[3] + vj[4]])
+        return q, v, vj[[2, 5]]
+
+    def _obs(self):
+        d = self.d
+        R = _quat_rot(d.qpos[3:7])
+        g = R.T @ np.array([0.0, 0.0, -1.0])
+        gyro = d.sensordata[self.gyro_adr:self.gyro_adr + 3].copy()
+        q, v, wv = self._motor_state()
+        o = np.concatenate([g, gyro * 0.25, (q - self.q0), v * 0.1, wv * 0.05, self.last_a,
+                            [self.cmd[0] / VX_MAX, self.cmd[1] / WZ_MAX]])
+        if self.randomize:
+            noise = np.concatenate([np.full(3, 0.03), np.full(3, 0.05), np.full(4, 0.01), np.full(4, 0.05),
+                                    np.full(2, 0.05), np.zeros(6), np.zeros(2)])
+            o = o + noise * self.rng.standard_normal(o.shape)
+        return o.astype(np.float32)
+
+    def _heading_vel(self):
+        d = self.d
+        R = _quat_rot(d.qpos[3:7])
+        yaw = math.atan2(R[1, 0], R[0, 0])
+        fwd = np.array([math.cos(yaw), math.sin(yaw)])
+        left = np.array([-math.sin(yaw), math.cos(yaw)])
+        v = d.qvel[0:2]
+        wz = (R @ d.qvel[3:6])[2]
+        return float(v @ fwd), float(v @ left), float(d.qvel[2]), wz, R
+
+    # ------------------------------------------------------------------ 控制
+    def _set_gains(self):
+        """把 MIT 模式 PD 寫進 MuJoCo 致動器 (力 = kp·(目標 − q) − kd·q̇), 每 2 ms 由 MuJoCo 內部計算。
+        髖 = 關節; 膝 = tendon (髖 + 膝 = 膝馬達角); 輪 = 速度環 kd·(目標 − ω)。"""
+        m = self.m
+        for i, a in enumerate(self.act_id):
+            m.actuator_gaintype[a] = mujoco.mjtGain.mjGAIN_FIXED
+            m.actuator_biastype[a] = mujoco.mjtBias.mjBIAS_AFFINE
+            m.actuator_gainprm[a, :] = 0
+            m.actuator_biasprm[a, :] = 0
+            if i in (2, 5):
+                kd = WHEEL_KD * self.kd_scale
+                m.actuator_gainprm[a, 0] = kd
+                m.actuator_biasprm[a, 2] = -kd
+            else:
+                m.actuator_gainprm[a, 0] = self.kp
+                m.actuator_biasprm[a, 1] = -self.kp
+                m.actuator_biasprm[a, 2] = -self.kd
+            m.actuator_ctrllimited[a] = 0
+            m.actuator_forcelimited[a] = 1
+
+    def _update_torque_limits(self):
+        """依目前轉速更新扭力上限 (RS04 / RS03 扭力-轉速曲線), 每 20 ms 一次"""
+        w = self.d.actuator_velocity[self.act_id]
+        lim = mm.clip_torque(np.full(6, 1e3) * np.sign(w + 1e-9), w, self.tscale)
+        lim = np.abs(lim)
+        self.m.actuator_forcerange[self.act_id, 0] = -lim
+        self.m.actuator_forcerange[self.act_id, 1] = lim
+
+    def _sample_cmd(self):
+        if self.fixed_cmd is not None:
+            self.cmd = np.array(self.fixed_cmd, float)
+            return
+        r = self.rng.random()
+        if r < 0.15:
+            self.cmd = np.zeros(2)
+        elif r < 0.35:      # 只前後
+            self.cmd = np.array([self.rng.uniform(-VX_MAX, VX_MAX), 0.0])
+        elif r < 0.5:       # 原地轉
+            self.cmd = np.array([0.0, self.rng.uniform(-WZ_MAX, WZ_MAX)])
+        else:
+            self.cmd = np.array([self.rng.uniform(-VX_MAX, VX_MAX), self.rng.uniform(-WZ_MAX, WZ_MAX)])
+
+    def reset(self, seed=None, options=None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+        m, d, rng = self.m, self.d, self.rng
+        if self.randomize:
+            m.body_mass[m.body("base_link").id] = self.base_mass0 + rng.uniform(-2.0, 4.0)
+            m.geom_friction[self.floor, 0] = rng.uniform(0.5, 1.25)
+            self.kp = LEG_KP * rng.uniform(0.85, 1.15)
+            self.kd = LEG_KD * rng.uniform(0.85, 1.15)
+            self.kd_scale = rng.uniform(0.85, 1.15)
+            self.tscale = rng.uniform(0.85, 1.0)
+        else:
+            m.body_mass[m.body("base_link").id] = self.base_mass0
+            m.geom_friction[self.floor] = self.floor_fric0
+            self.kp, self.kd, self.kd_scale, self.tscale = LEG_KP, LEG_KD, 1.0, 1.0
+        self._set_gains()
+        h = H_NOM + (rng.uniform(-0.02, 0.02) if self.randomize else 0.0)
+        set_pose(m, d, h=h, xw=self.xw0)
+        if self.randomize:
+            yaw = rng.uniform(-math.pi, math.pi)
+            d.qpos[3:7] = (math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))
+            d.qvel[0:2] = rng.uniform(-0.2, 0.2, 2)
+            d.qvel[4] = rng.uniform(-0.2, 0.2)
+        mujoco.mj_forward(m, d)
+        self.t = 0
+        self.last_a = np.zeros(6)
+        self.last_last_a = np.zeros(6)
+        self.next_push = rng.integers(200, 400)
+        self._sample_cmd()
+        self.stats = dict(i_leg_peak=np.zeros(2), i_leg_sum=np.zeros(2), n=0)
+        return self._obs(), {}
+
+    def step(self, action):
+        a = np.clip(np.asarray(action, float), -1, 1)
+        target = np.concatenate([self.q0 + A_LEG * a[[0, 1, 3, 4]], A_WHEEL * a[[2, 5]]])
+        m, d = self.m, self.d
+        d.ctrl[self.act_id] = target[[0, 1, 4, 2, 3, 5]]
+        self._update_torque_limits()
+        TAU = np.empty((DECIM, 6))
+        W = np.empty((DECIM, 6))
+        ids = self.act_id
+        for k in range(DECIM):
+            mujoco.mj_step(m, d)
+            TAU[k] = d.actuator_force[ids]
+            W[k] = d.actuator_velocity[ids]
+        P = mm.bus_power(TAU, W)                     # (DECIM, 6) W
+        ileg_t = np.stack([P[:, :3].sum(1), P[:, 3:].sum(1)], 1) / mm.V_BUS
+        ileg_peak = ileg_t.max(0)
+        tau_m = TAU.mean(0)
+        p_bus = P.mean(0)
+        i_leg = ileg_t.mean(0)
+
+        # 推擾
+        self.t += 1
+        if self.push and self.randomize and self.t >= self.next_push:
+            d.qvel[0:2] += self.rng.uniform(-0.6, 0.6, 2)
+            self.next_push = self.t + self.rng.integers(200, 400)
+        if self.t % CMD_PERIOD == 0:
+            self._sample_cmd()
+
+        vx, vy, vz, wz, R = self._heading_vel()
+        g = R.T @ np.array([0.0, 0.0, -1.0])
+        q, v, wv = self._motor_state()
+        h = d.qpos[2]
+        cvx, cwz = self.cmd
+        rew = dict(
+            track_vx=2.0 * math.exp(-(cvx - vx) ** 2 / 0.08),
+            track_wz=1.0 * math.exp(-(cwz - wz) ** 2 / 0.15),
+            vy=-1.0 * vy ** 2,
+            vz=-1.0 * vz ** 2,
+            roll_rate=-0.05 * float(d.qvel[3] ** 2),
+            roll=-10.0 * g[1] ** 2,
+            pitch=-2.0 * g[0] ** 2,
+            height=-30.0 * (h - H_NOM) ** 2,
+            sym=-1.0 * ((q[0] - q[2]) ** 2 + (q[1] - q[3]) ** 2),
+            pose=-0.2 * float(np.sum((q - self.q0) ** 2)),
+            torque=-2e-5 * float(np.sum(tau_m ** 2)),
+            power=-5e-4 * float(np.sum(np.maximum(p_bus, 0.0))),
+            act_rate=-0.02 * float(np.sum((a - self.last_a) ** 2)),
+            act_acc=-0.01 * float(np.sum((a - 2 * self.last_a + self.last_last_a) ** 2)),
+            alive=0.5,
+        )
+        self.last_last_a = self.last_a
+        self.last_a = a
+
+        # 終止: 機身 / 大腿 / 小腿碰地, 或姿態過大
+        fell = h < 0.30 or abs(g[1]) > 0.7 or g[2] > -0.6
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if (c.geom1 == self.floor and c.geom2 in self.bad_geoms) or (c.geom2 == self.floor and c.geom1 in self.bad_geoms):
+                fell = True
+                break
+        r = sum(rew.values())
+        if fell:
+            r -= 20.0
+        trunc = self.t >= EP_LEN
+        self.stats["i_leg_peak"] = np.maximum(self.stats["i_leg_peak"], ileg_peak)
+        self.stats["i_leg_sum"] += i_leg
+        self.stats["n"] += 1
+        info = dict(rew=rew, vx=vx, wz=wz, cmd=self.cmd.copy(), tau=tau_m, p_bus=p_bus, i_leg=i_leg,
+                    i_leg_peak=ileg_peak, i_phase=np.abs(tau_m) / mm._KT, h=h)
+        if fell or trunc:
+            info["episode_stats"] = dict(i_leg_peak=self.stats["i_leg_peak"].copy(),
+                                         i_leg_mean=self.stats["i_leg_sum"] / max(1, self.stats["n"]),
+                                         steps=self.t, fell=fell)
+        return self._obs(), float(r), bool(fell), bool(trunc and not fell), info
+
+
+if __name__ == "__main__":
+    import time
+    env = BipedWheelEnv(seed=0)
+    o, _ = env.reset()
+    print("obs", o.shape, "q0", env.q0.round(3), "xw0", round(env.xw0, 4))
+    t = time.time()
+    n = 0
+    for i in range(2000):
+        o, r, te, tr, info = env.step(np.zeros(6))
+        n += 1
+        if te or tr:
+            print("ep end at", env.t, "fell" if te else "trunc", info["episode_stats"])
+            env.reset()
+    print("ms/step", (time.time() - t) / n * 1e3)

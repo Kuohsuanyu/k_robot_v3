@@ -1,0 +1,7 @@
+﻿Item,Level,Part number,Description,Material,Quantity,Mass (kg),Kind,File,Configuration
+1,1,stand_saddle_plate,,6061-T6 (SS),1,1.845947,part,stand_saddle_plate.SLDPRT,預設
+2,1,extrusion_3030_L300,,6063-T5,4,0.333065,part,extrusion_3030_L300.SLDPRT,預設
+3,1,stand_guide_L,,6061-T6 (SS),1,0.059568,part,stand_guide_L.SLDPRT,預設
+4,1,stand_guide_R,,6061-T6 (SS),1,0.059568,part,stand_guide_R.SLDPRT,預設
+5,1,stand_front_stop,,6061-T6 (SS),1,0.168761,part,stand_front_stop.SLDPRT,預設
+6,1,bracket_3030_28x28,,6061-T6 (SS),6,0.015776,part,bracket_3030_28x28.SLDPRT,預設

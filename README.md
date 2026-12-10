@@ -1,0 +1,167 @@
+# k_robot_v3 — 雙足輪式機器人 (Wheeled Biped)
+
+大輪徑輪式雙足：每條腿 **RS04 髖 + RS04 膝（平行四連桿）+ RS03 輪**，共 6 個 RobStride 致動器，20 吋碟煞前輪 + 充氣胎。
+從 SolidWorks 實體設計 → 自動產生 URDF / MuJoCo 模型 → LQR 基準控制 → 停靠站架 → RL 速度追蹤策略 → 電路 / 分電板規劃，全部在這個 repo。
+
+![hero](docs/figures/render/hero_standing.png)
+
+| 項目 | 數值 |
+|---|---|
+| 整機質量 | 31.7 kg（SolidWorks 質量性質，含電池 / 電子等效外框） |
+| 站姿髖高 | 588 mm（d = 334）；可蹲到 395 mm |
+| 致動器 | 髖、膝：RobStride 04（峰值 120 N·m）×4；輪：RobStride 03（峰值 60 N·m）×2 |
+| 輪 | 20" (ISO-406) 碟煞前輪、6 孔花鼓、充氣內胎，輪徑 0.508 m |
+| 機身 | 3030 鋁擠方箱 L500 × 4 + 中層電子板 |
+| 電源 | 48 V 13S 鋰電 + CAN 監控 BMS；XT60 → 整合分電板 PDB-S（左右腿各一路 15 A） |
+| 主控 | Jetson Orin Nano；左腿 / 右腿各一路 1 Mbps CAN |
+| 完整說明書 | [docs/report/雙足輪式v1_設計說明書.pdf](docs/report/雙足輪式v1_設計說明書.pdf)（22 頁，含拆解圖、模擬、電路） |
+
+---
+
+## 1. 機構設計
+
+![iso](docs/figures/cad/robot_iso.png)
+
+- **膝驅動 = 平行四連桿**：RS04 不是中空軸，所以髖 RS04 裝在機身內、膝 RS04 同軸放在大腿外側，經「曲柄–連桿–小腿搖臂」驅動小腿**絕對角**。膝馬達質量留在髖軸上，腿的轉動慣量最小。
+  運動學：小腿絕對角 θs = 膝馬達角（`hip + knee`），見 [cad/v1/kin.py](cad/v1/kin.py)。
+- **輪模組**：RS03 → 7075 碟片轉接座 → 160 mm 6 孔多孔碟片 → 現成碟煞花鼓；RS03 用鋁固定環 + PA-CF 半包覆罩殼 + 鋁管預壓鎖在小腿外側。
+- **材料原則**：精度 / 螺紋 / 導熱用鋁（6061 / 7075），外殼與包覆用 PA-CF 列印；不開不必要的減重孔。
+- 主組合件 `cad/v1/biped_wheel_v1.SLDASM`；加工 / 列印 STEP 在 [cad/v1/print/](cad/v1/print/)（檔名 `v1_零件_x數量.step`）。
+- 完整 BOM、側向堆疊表、力矩估算：[cad/v1/README.md](cad/v1/README.md)。
+
+![exploded](docs/figures/render/exploded_robot.png)
+
+## 2. 停靠站架（Dock）
+
+靜止時機器人坐到專用站架上，馬達幾乎不用出力，也可以從站架頂針充電。
+3030 L300 × 4 + 6061 座板 + 左右導軌 + 前擋板，約 3.6 kg；導軌 + 擋板讓每次停靠位置一致（模擬重複精度 ±1 mm）。
+
+| 停靠 | 起身離開 |
+|---|---|
+| ![dock](docs/figures/render/dock_approach_sequence.png) | ![leave](docs/figures/render/standup_leave_sequence.png) |
+
+停靠策略（模擬驗證過）：在站架後方蹲到「懸空 6 mm」→ LQR 平衡滑入頂到前擋板 → 才坐下。坐著用輪子推、或平衡中壓著座板推都失敗（說明書 §5 有原因分析）。起身峰值 43 N·m。
+
+## 3. 模擬（MuJoCo）
+
+CAD 改了就重跑，模型由 SolidWorks 質量性質自動產生：
+
+```
+SolidWorks 組合件 → urdf/tools/sw_extract.py (質量/重心/慣量/變換)
+                  → step2stl.py (網格) → gen_robot.py → URDF + MJCF + robot_summary.json
+```
+
+- **LQR 基準控制**（`sim/mujoco/lqr_balance_demo.py`、`wip_ctrl.py`）：輪式倒單擺 LQR + 依髖高排程增益 + 重心置中輪位 + 腿 PID；能平衡、前後、轉向、抗推 250 N。
+- **地形**（`terrain_demo.py`）：坡道、減速丘、台階；0.8 m/s 以上可靠動量越過 3 cm 減速丘。
+
+| 坡道 | 小型障礙物 |
+|---|---|
+| ![ramp](docs/figures/render/terrain_ramp_sequence.png) | ![obst](docs/figures/render/terrain_obstacles_sequence.png) |
+
+渲染：`sim/blender/render_sim.py` 讀模擬軌跡驅動 Blender 4.4 Cycles，產生上面這些擬真圖。
+
+## 4. 強化學習：速度追蹤策略（`sim/rl/`）
+
+PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左轉 / 右轉（wz）**。
+
+| 項目 | 設定 |
+|---|---|
+| 觀測 (24) | IMU 重力方向、角速度、髖 / 膝馬達角與角速度、輪速、上一個動作、指令 — **只用實機拿得到的量** |
+| 動作 (6, 50 Hz) | 腿：髖 / 膝馬達角目標 → MIT 模式 PD（kp 200、kd 8）；輪：輪速目標 → 速度環（kd 4） |
+| 扭力 | 每 20 ms 依 RS04 / RS03 **扭力-轉速曲線**更新上限（反電動勢降額），不會出現馬達做不到的扭力 |
+| 致動器參數 | armature、frictionloss、峰值扭力、最高轉速取自 K-Scale [ksim](https://github.com/kscalelabs/ksim) / [klab](https://github.com/kscalelabs/klab) 的 RobStride 參數 |
+| 隨機化 | 機身質量 −2..+4 kg、地面摩擦 0.5–1.25、kp/kd ±15 %、扭力上限 85–100 %、隨機推擾、感測雜訊 |
+| 獎勵 | 速度 / 轉向追蹤、姿態、髖高、左右對稱、扭力、**母線功率**、動作平滑、存活 |
+
+### 電流估算（`sim/rl/motor_model.py`）
+
+每 2 ms 由模擬扭力 τ 與轉速 ω 算：
+
+- 相電流 `I_ph = |τ| / Kt`（Kt：RS04 120/90、RS03 60/43 N·m/A，與 KBot 實機量測程式一致）
+- 母線功率 `P = τω / η（回充時 × η）+ 1.5·R·I_ph² + 待機`，η = 0.9，相電阻 R 由規格表額定點反推（RS04 ≈ 0.08 Ω、RS03 ≈ 0.21 Ω）
+- **左腿 / 右腿母線電流 = 該腿 3 顆的 P 加總 / 48 V** → 直接對應分電板每腿 15 A 保險絲
+
+> 相電阻與效率是估計值，要用說明書 §4.4 的電源供應器實測校正。
+
+訓練結果（追蹤曲線、扭力、電流）見 [sim/rl/README.md](sim/rl/README.md)。
+
+```bash
+cd sim/rl
+python train.py --steps 15e6            # 16 環境 / 4 子行程, 約 1000 步/秒
+python evaluate.py --video              # 固定指令序列評估 → eval/*.png、summary.json、eval.mp4
+python motor_model.py                   # 馬達模型自我檢查
+```
+
+## 5. 電路規劃
+
+![power](docs/figures/elec/power.png)
+
+- **分電板 PDB-S**（無人機 PDB 式整合板）：XT60 → TVS + 主保險絲 30 A → LM5069 熱插拔（防火花上電，取代接觸器；急停拉 UVLO 直接切馬達電）→ **左 / 右腿各一路 15 A** → 腿根分線電容板（1 分 3 + 470 µF）→ 3 顆馬達。
+- 訊號區（CAN 埠、BMS 收發器、急停光耦）在同一塊板，中間 V-cut，必要時可掰開成獨立訊號板。
+- **BMS 走獨立 CAN-C**（Jetson 內建 CAN），低電量自動回站架。
+- **定版前先實測**：用電源供應器讓機器人做到各姿態量電流，再決定保險絲 / 線徑 / 板子尺寸（接線見 `docs/figures/elec/bench.png`）。
+- 參考：RoboParty [RP1_hardware](https://github.com/Roboparty/RP1_hardware)（依部位分段 CAN-FD、電機端電容板、急停不經 OS）、mjbots [power_dist](https://github.com/mjbots/power_dist)。
+- 圖由 [docs/figures/elec/gen_elec.py](docs/figures/elec/gen_elec.py) 產生，可直接用 draw.io 編輯 `.drawio`。
+
+## 6. 資料夾
+
+```
+k_robot_v3/
+├─ README.md
+├─ cad/v1/                 SolidWorks 主檔 + 零件；README.md 有 BOM / 力矩 / 堆疊
+│  ├─ print/               加工 / 列印 STEP
+│  ├─ dock/                停靠站架組合件 + BOM
+│  ├─ concept/             build123d 概念模型 (站架間隙檢查)
+│  ├─ hardware/ motors/ envelopes/   外購件、馬達、電池 / 電子等效外框
+│  └─ renders/             SolidWorks 截圖
+├─ urdf/                   自動產生的 URDF、43 個 STL、robot_summary.json、tools/ (CAD → URDF)
+├─ sim/
+│  ├─ mujoco/              MJCF、LQR 基準、停靠 / 起身狀態機、地形測試、報告圖
+│  ├─ rl/                  RL 環境、馬達 / 電流模型、PPO 訓練與評估
+│  └─ blender/             以模擬軌跡驅動的 Blender 渲染
+└─ docs/
+   ├─ 規劃書.md            目標、里程碑、採購、訓練計畫、風險
+   ├─ report/              設計說明書 (HTML → PDF)
+   └─ figures/             CAD、渲染、模擬、電路、文獻圖
+```
+
+## 7. 快速開始
+
+環境：conda env `mujoco_env`（mujoco 3.2、gymnasium、stable-baselines3、torch CPU）。
+
+```bash
+cd sim/mujoco
+python check_model.py              # 檢查模型: 質量、關節範圍、站姿、重心
+python lqr_balance_demo.py --view  # LQR 平衡, 方向鍵 ↑↓ 前後、←→ 轉向
+python dock_standup_demo.py        # 停靠 → 坐下 → 起身 → 離開
+python terrain_demo.py             # 坡道 / 減速丘 / 台階
+```
+
+> MuJoCo 不能直接開含中文的路徑，所以一律透過 `load_model.py` 把 XML + STL 讀進記憶體再載入。
+
+### 關節約定（URDF / MJCF / 實機一致）
+
+- 基座座標：x 前、y 左、z 上；所有關節繞 +y，角度從「垂直向下」量，正 = 往後擺。
+- `hip` = 大腿角（5°..120°）；`knee` = 小腿相對大腿（−157.8°..−37.8°）；`wheel` 連續。
+- **膝馬達控制的是小腿絕對角 `hip + knee`**；MJCF 用 fixed tendon 表示。
+
+## 8. 進度與下一步
+
+- [x] SolidWorks 整機 + 停靠站架、加工 STEP
+- [x] URDF / MJCF 自動產生；LQR 平衡、停靠 / 起身、地形模擬
+- [x] Blender 擬真渲染、設計說明書 PDF
+- [x] 電路規劃（PDB-S、CAN、BMS、實測計畫）
+- [x] RL 環境 + 馬達電流模型 + PPO 速度追蹤（前後 / 轉向）
+- [ ] 電池 + CAN BMS 選型 → 更新 CAD 外框
+- [ ] 電源供應器實測電流 → 分電板定版
+- [ ] 實機控制骨架（CAN 驅動、IMU、看門狗）→ 吊架測試 → 實機平衡
+
+## 參考
+
+1. K. Nam et al., “RAIWAY: A Large-Wheeled Bipedal Robot with Contact-Informed Blind Locomotion,” RA-L 2026.
+2. V. Klemm et al., “Ascento: A Two-Wheeled Jumping Robot,” ICRA 2019.
+3. N. Rudin et al., “Learning to Walk in Minutes Using Massively Parallel Deep RL,” CoRL 2021.
+4. K-Scale Labs: [ksim](https://github.com/kscalelabs/ksim)、[klab](https://github.com/kscalelabs/klab)（RobStride 致動器參數）。
+5. RoboParty [RP1_hardware](https://github.com/Roboparty/RP1_hardware)、mjbots [power_dist](https://github.com/mjbots/power_dist)（電源架構參考）。
+
+文獻圖片（`docs/figures/paper/`）僅作說明書中的學術引用，版權屬原作者。

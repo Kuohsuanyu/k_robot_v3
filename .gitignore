@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+
+# SolidWorks 暫存 / 鎖定檔
+~$*
+*.SLDBAK
+
+# SolidWorks 匯出殘留 (650 MB, 可由 CAD 重新產生)
+urdf/_junk_sw_stl_export_*/
+
+# 不再使用的舊件
+cad/v1/_obsolete/
+
+# 第三方資料 (論文 PDF、影片、預覽圖): 版權屬原作者, 只在本機參考
+docs/reference/*.pdf
+docs/reference/*.mp4
+docs/reference/papers/
+docs/reference/previews/
+
+# Blender 快取 (由 export_meshes.py 產生)
+sim/blender/cache/
+
+# RL 訓練中間檔 (只保留最終模型 model_last.zip、vecnorm.pkl、progress.csv、eval/)
+sim/rl/runs/*/checkpoints/
+sim/rl/*.log
+
+# 其他
+*.log
+MUJOCO_LOG.TXT
+/lqr_demo_log.csv
