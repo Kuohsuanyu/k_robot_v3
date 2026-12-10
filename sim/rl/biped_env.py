@@ -26,12 +26,16 @@ import motor_model as mm  # noqa: E402
 DT_PHYS = 0.002
 DECIM = 10                      # 50 Hz 控制
 H_NOM = 0.55                    # 標稱髖高 (m)
-LEG_KP, LEG_KD = 200.0, 8.0     # 腿 PD (K-Scale K-Bot RS04: kp 150, kd 8.7–24.7)
+LEG_KP, LEG_KD = 400.0, 10.0    # 腿 PD (K-Scale K-Bot RS04: kp 150, kd 8.7–24.7; 本機較重, 腿負載大)
 WHEEL_KD = 4.0                  # 輪速環 N·m / (rad/s)
 A_LEG, A_WHEEL = 0.5, 12.0      # 動作尺度: 腿 ±0.5 rad, 輪 ±12 rad/s (≈ ±3 m/s)
 VX_MAX, WZ_MAX = 1.0, 1.5
 EP_LEN = 1000                   # 20 s
 CMD_PERIOD = 250                # 每 5 s 換指令
+# 追蹤獎勵寬度 σ² (第一階段 0.08 / 0.15 太寬: 0.2 m/s 誤差仍拿 60% 分, 策略變懶、靜止會漂;
+# 第二階段收緊到 0.025 / 0.06)
+SIG_VX, SIG_WZ = 0.025, 0.06
+X_ERR_MAX = 0.10                # 速度誤差積分 (位置誤差) 上限 m, 與 LQR 示範控制器相同
 
 
 def _quat_rot(q):
@@ -73,7 +77,9 @@ class BipedWheelEnv(gym.Env):
         self.xw0 = xw
         hip, knee = leg_ik(H_NOM, xw)
         self.q0 = np.array([hip, hip + knee, hip, hip + knee])     # 髖馬達角, 膝馬達角 (左, 右)
-        nobs = 3 + 3 + 4 + 4 + 2 + 6 + 2
+        # 觀測: 重力投影3 + 陀螺3 + 腿角4 + 腿速4 + 輪速2 + 上次動作6 + 指令2 + 前進速度估計1 + 速度誤差積分1
+        # (後兩項實機可由輪速里程計 + IMU 算出; 沒有它們策略無法消除穩態速度誤差, 靜止會漂)
+        nobs = 3 + 3 + 4 + 4 + 2 + 6 + 2 + 2
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, (nobs,), np.float32)
         self.action_space = gym.spaces.Box(-1.0, 1.0, (6,), np.float32)
 
@@ -91,11 +97,12 @@ class BipedWheelEnv(gym.Env):
         g = R.T @ np.array([0.0, 0.0, -1.0])
         gyro = d.sensordata[self.gyro_adr:self.gyro_adr + 3].copy()
         q, v, wv = self._motor_state()
+        vx = self._heading_vel()[0]
         o = np.concatenate([g, gyro * 0.25, (q - self.q0), v * 0.1, wv * 0.05, self.last_a,
-                            [self.cmd[0] / VX_MAX, self.cmd[1] / WZ_MAX]])
+                            [self.cmd[0] / VX_MAX, self.cmd[1] / WZ_MAX, vx, self.x_err / X_ERR_MAX]])
         if self.randomize:
             noise = np.concatenate([np.full(3, 0.03), np.full(3, 0.05), np.full(4, 0.01), np.full(4, 0.05),
-                                    np.full(2, 0.05), np.zeros(6), np.zeros(2)])
+                                    np.full(2, 0.05), np.zeros(6), np.zeros(2), [0.05, 0.0]])
             o = o + noise * self.rng.standard_normal(o.shape)
         return o.astype(np.float32)
 
@@ -177,6 +184,7 @@ class BipedWheelEnv(gym.Env):
             d.qvel[4] = rng.uniform(-0.2, 0.2)
         mujoco.mj_forward(m, d)
         self.t = 0
+        self.x_err = 0.0
         self.last_a = np.zeros(6)
         self.last_last_a = np.zeros(6)
         self.next_push = rng.integers(200, 400)
@@ -213,13 +221,17 @@ class BipedWheelEnv(gym.Env):
             self._sample_cmd()
 
         vx, vy, vz, wz, R = self._heading_vel()
+        # 速度誤差積分 (= 位置誤差), 限幅 ±X_ERR_MAX
+        self.x_err = float(np.clip(self.x_err + (vx - self.cmd[0]) * DT_PHYS * DECIM, -X_ERR_MAX, X_ERR_MAX))
         g = R.T @ np.array([0.0, 0.0, -1.0])
         q, v, wv = self._motor_state()
         h = d.qpos[2]
         cvx, cwz = self.cmd
         rew = dict(
-            track_vx=2.0 * math.exp(-(cvx - vx) ** 2 / 0.08),
-            track_wz=1.0 * math.exp(-(cwz - wz) ** 2 / 0.15),
+            track_vx=2.0 * math.exp(-(cvx - vx) ** 2 / SIG_VX),
+            track_wz=1.0 * math.exp(-(cwz - wz) ** 2 / SIG_WZ),
+            # 線性追蹤懲罰: exp 核在誤差 > 0.3 m/s 時已經 ≈ 0、沒有梯度, 策略會拿追蹤去換其他懲罰 (靜止漂 0.35 m/s)
+            track_lin=-1.0 * abs(cvx - vx) - 0.5 * abs(cwz - wz),
             vy=-1.0 * vy ** 2,
             vz=-1.0 * vz ** 2,
             roll_rate=-0.05 * float(d.qvel[3] ** 2),

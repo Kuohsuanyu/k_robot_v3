@@ -29,3 +29,9 @@ sim/rl/*.log
 *.log
 MUJOCO_LOG.TXT
 /lqr_demo_log.csv
+
+# RL 舊實驗 (觀測維度不同, 已被 ppo_v2 取代) 與中途檢查點評估
+sim/rl/runs/ppo_v1/
+sim/rl/runs/ppo_bc/
+sim/rl/runs/ppo_bc2/
+sim/rl/runs/*/eval_[0-9]*M/

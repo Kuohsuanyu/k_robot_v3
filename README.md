@@ -66,12 +66,13 @@ PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左�
 
 | 項目 | 設定 |
 |---|---|
-| 觀測 (24) | IMU 重力方向、角速度、髖 / 膝馬達角與角速度、輪速、上一個動作、指令 — **只用實機拿得到的量** |
-| 動作 (6, 50 Hz) | 腿：髖 / 膝馬達角目標 → MIT 模式 PD（kp 200、kd 8）；輪：輪速目標 → 速度環（kd 4） |
+| 觀測 (26) | IMU 重力方向、角速度、髖 / 膝馬達角與角速度、輪速、上一個動作、指令、前進速度估計、速度誤差積分 — **只用實機拿得到的量** |
+| 動作 (6, 50 Hz) | 腿：髖 / 膝馬達角目標 → MIT 模式 PD（kp 400、kd 10）；輪：輪速目標 → 速度環（kd 4） |
 | 扭力 | 每 20 ms 依 RS04 / RS03 **扭力-轉速曲線**更新上限（反電動勢降額），不會出現馬達做不到的扭力 |
 | 致動器參數 | armature、frictionloss、峰值扭力、最高轉速取自 K-Scale [ksim](https://github.com/kscalelabs/ksim) / [klab](https://github.com/kscalelabs/klab) 的 RobStride 參數 |
 | 隨機化 | 機身質量 −2..+4 kg、地面摩擦 0.5–1.25、kp/kd ±15 %、扭力上限 85–100 %、隨機推擾、感測雜訊 |
-| 獎勵 | 速度 / 轉向追蹤、姿態、髖高、左右對稱、扭力、**母線功率**、動作平滑、存活 |
+| 獎勵 | 速度 / 轉向追蹤（exp 核 + 線性項）、姿態、髖高、左右對稱、扭力、**母線功率**、動作平滑、存活 |
+| 訓練流程 | 從零 PPO 在 CPU 上太慢 → **LQR 示範 → 行為複製 + DAgger → PPO 微調**，最後是單一神經網路策略 |
 
 ### 電流估算（`sim/rl/motor_model.py`）
 
@@ -83,12 +84,24 @@ PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左�
 
 > 相電阻與效率是估計值，要用說明書 §4.4 的電源供應器實測校正。
 
-訓練結果（追蹤曲線、扭力、電流）見 [sim/rl/README.md](sim/rl/README.md)。
+### 結果
+
+![rl](sim/rl/runs/ppo_v2/eval/eval_small.gif)
+
+| | LQR 基準 | **RL 策略（BC + 6M 步 PPO）** |
+|---|---|---|
+| 37 s 指令序列跌倒 | 否 | **否** |
+| vx / wz 追蹤 RMSE | 0.184 m/s / 0.125 rad/s | **0.165 m/s / 0.129 rad/s** |
+| 每腿母線電流 平均 / 2 ms 峰值 | 3.1 A / 8.4 A | **3.2 A / 27.8 A**（指令突變瞬間） |
+| 髖 / 膝扭力 RMS | 32 N·m（額定 80 %） | 32 N·m（額定 80 %） |
+
+完整曲線、扭力表、解讀與踩坑紀錄見 [sim/rl/README.md](sim/rl/README.md)。
 
 ```bash
 cd sim/rl
-python train.py --steps 15e6            # 16 環境 / 4 子行程, 約 1000 步/秒
-python evaluate.py --video              # 固定指令序列評估 → eval/*.png、summary.json、eval.mp4
+python bc_pretrain.py --name ppo_v2 --iters 8                          # LQR 示範 → BC + DAgger (~15 分)
+python train.py --name ppo_v2 --init runs/ppo_v2/model_bc.zip --steps 6e6   # PPO 微調, 16 環境 / 4 子行程, 約 1000 步/秒
+python evaluate.py --run ppo_v2 --video                               # 固定指令序列評估 → eval/*.png、summary.json、mp4/gif
 python motor_model.py                   # 馬達模型自我檢查
 ```
 

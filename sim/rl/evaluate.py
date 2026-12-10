@@ -33,6 +33,34 @@ SCRIPT = [(0, 0.0, 0.0, "站立"), (3, 0.5, 0.0, "前進 0.5"), (7, 1.0, 0.0, "�
 NAMES = ["左髖 RS04", "左膝 RS04", "左輪 RS03", "右髖 RS04", "右膝 RS04", "右輪 RS03"]
 
 
+def label_at(t):
+    cur = SCRIPT[0]
+    for s in SCRIPT:
+        if s[1] is not None and t >= s[0]:
+            cur = s
+    return cur[3]
+
+
+_FONT = None
+
+
+def overlay(img, lines):
+    """在影格左上角疊加中文文字 (指令 / 實際速度 / 電流)"""
+    global _FONT
+    from PIL import Image, ImageDraw, ImageFont
+    if _FONT is None:
+        try:
+            _FONT = ImageFont.truetype("C:/Windows/Fonts/msjh.ttc", 18)
+        except OSError:
+            _FONT = ImageFont.load_default()
+    im = Image.fromarray(img)
+    dr = ImageDraw.Draw(im, "RGBA")
+    dr.rectangle([0, 0, 330, 8 + 24 * len(lines)], fill=(0, 0, 0, 140))
+    for i, ln in enumerate(lines):
+        dr.text((8, 4 + 24 * i), ln, font=_FONT, fill=(255, 255, 255, 255))
+    return np.asarray(im)
+
+
 def cmd_at(t):
     cur = SCRIPT[0]
     for s in SCRIPT:
@@ -49,16 +77,27 @@ def main():
     ap.add_argument("--model", default=None)
     ap.add_argument("--video", action="store_true")
     ap.add_argument("--view", action="store_true")
+    ap.add_argument("--expert", action="store_true", help="改跑 LQR 示範控制器 (基準比較)")
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
     rd = os.path.join(HERE, "runs", a.run)
-    out = os.path.join(rd, "eval")
+    out = a.out or os.path.join(rd, "eval_lqr" if a.expert else "eval")
     os.makedirs(out, exist_ok=True)
 
+    import biped_env
+    biped_env.EP_LEN = 10 ** 9           # 評估序列 37 s, 不要被 20 s 回合長度截斷
     env = BipedWheelEnv(seed=0, randomize=False, push=False, cmd=(0.0, 0.0), visual=a.video or a.view)
-    venv = VecNormalize.load(os.path.join(rd, "vecnorm.pkl"), DummyVecEnv([lambda: env]))
-    venv.training = False
-    venv.norm_reward = False
-    model = PPO.load(a.model or os.path.join(rd, "model_last.zip"), device="cpu")
+    if a.expert:
+        venv = DummyVecEnv([lambda: env])            # LQR 不需要觀測正規化
+    else:
+        venv = VecNormalize.load(os.path.join(rd, "vecnorm.pkl"), DummyVecEnv([lambda: env]))
+        venv.training = False
+        venv.norm_reward = False
+    model = None if a.expert else PPO.load(a.model or os.path.join(rd, "model_last.zip"), device="cpu")
+    ex = None
+    if a.expert:
+        from expert import LQRExpert
+        ex = LQRExpert(env)
 
     obs = venv.reset()
     T_END = SCRIPT[-1][0]
@@ -72,25 +111,32 @@ def main():
         cam.distance, cam.elevation, cam.azimuth = 2.6, -15, 140
     viewer = None
     if a.view:
-        import mujoco.viewer
-        viewer = mujoco.viewer.launch_passive(env.m, env.d)
+        from mujoco import viewer as mj_viewer   # 不能寫 import mujoco.viewer (會把 mujoco 變成區域變數)
+        viewer = mj_viewer.launch_passive(env.m, env.d)
     fell = False
     for k in range(int(T_END * 50)):
         t = k * 0.02
         env.fixed_cmd = cmd_at(t)
         env.cmd = np.array(env.fixed_cmd, float)
-        act, _ = model.predict(obs, deterministic=True)
+        if ex is not None:
+            act = ex.act()[None]
+        else:
+            act, _ = model.predict(obs, deterministic=True)
         obs, _, done, info = venv.step(act)
         info = info[0]
         if done[0]:
-            fell = info.get("episode_stats", {}).get("fell", True) and info["h"] < 0.4
+            fell = True  # EP_LEN 已設極大, 任何結束都是跌倒終止
             print("episode 結束於", round(t, 2), "s", "跌倒" if fell else "")
             break
         rows.append([t, *env.cmd, info["vx"], info["wz"], info["h"], *info["tau"], *info["i_phase"],
                      *info["p_bus"], *info["i_leg"], *info["i_leg_peak"]])
         if renderer is not None and k % 2 == 0:
             renderer.update_scene(env.d, cam)
-            frames.append(renderer.render().copy())
+            frames.append(overlay(renderer.render(), [
+                f"{t:5.1f} s   {label_at(t)}",
+                f"指令  vx {env.cmd[0]:+.2f} m/s   wz {env.cmd[1]:+.2f} rad/s",
+                f"實際  vx {info['vx']:+.2f} m/s   wz {info['wz']:+.2f} rad/s",
+                f"母線電流  左腿 {info['i_leg'][0]:4.1f} A   右腿 {info['i_leg'][1]:4.1f} A"]))
         if viewer is not None:
             viewer.sync()
     R = np.array(rows)
@@ -135,7 +181,7 @@ def main():
     for x in ax:
         x.grid(alpha=0.25)
         x.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"PPO 策略速度追蹤 (vx RMSE {summ['vx_rmse']:.3f} m/s, wz RMSE {summ['wz_rmse']:.3f} rad/s)")
+    fig.suptitle(f"{'LQR 基準' if a.expert else 'RL 策略'}速度追蹤 (vx RMSE {summ['vx_rmse']:.3f} m/s, wz RMSE {summ['wz_rmse']:.3f} rad/s)")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "tracking.png"), dpi=150)
 
