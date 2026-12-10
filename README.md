@@ -69,7 +69,7 @@ PPO（stable-baselines3，CPU 多行程）。所有策略都是**盲的**（只�
 | 版本 | 貢獻 | 狀態 |
 |---|---|---|
 | **rl_v1_walk** | 前進 / 後退（vx）+ 左轉 / 右轉（wz）+ 自平衡；LQR 示範 → BC + DAgger → PPO | ✅ |
-| **rl_v2_jump** | 指令式跳躍 3–12 cm + 跳上台階；峰值扭力只用 80 %、馬達熱代理懲罰 | 🔄 訓練中 |
+| **rl_v2_jump** | 指令式跳躍 3–12 cm + 跳上台階；峰值扭力只用 80 %、馬達熱代理懲罰 | ✅ 正式 |
 
 | 項目 | 設定 |
 |---|---|
@@ -135,9 +135,21 @@ python bc_pretrain.py --name rl_v1_walk --iters 8                          # LQR
 python train.py --name rl_v1_walk --init runs/rl_v1_walk/model_bc.zip --steps 6e6   # PPO 微調, 16 環境 / 4 子行程, 約 1000 步/秒
 python evaluate.py --run rl_v1_walk --video                               # 固定指令序列評估 → eval/*.png、summary.json、mp4/gif
 python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --video     # 耐推測試 + 並排影片
-python train.py --name rl_v2_jump --task jump --stairs 0.3 --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --leg-std 0.25 --steps 20e6
+python pipeline.py --run                                                  # 依序: rl_v2_jump → rl_v3_terrain → rl_v4_dock (每階段自動評估)
+python jump_eval.py --ctrls jump_expert runs/rl_v2_jump/model_last.zip --names 示範 rl_v2   # 跳躍 / 台階評估
 python motor_model.py                   # 馬達模型自我檢查
 ```
+
+### rl_v2_jump 結果：指令式跳躍 + 跳上台階
+
+| ![jump](docs/figures/render/rl_jump_apex_closeup.png) | ![stairs](docs/figures/render/rl_stairs_sequence.png) |
+|---|---|
+| 行進中依指令跳 12 cm 的頂點（整台離地） | 開過去、自動下跳躍指令、跳上台階 |
+
+- **平地跳躍**：目標 3 / 6 / 9 / 12 cm → 實際 3.2 / 7.1 / 9.7 / 12.8 cm（原地），24/24 都跳起、沒跌倒；單輪法向力峰值 ≤ 770 N（上限 1000 N）。跳躍示範 → BC → PPO 2000 萬步。
+- **跳上台階**（1–4 階、3–10 cm，40 回合）：成功 10/40（跳躍示範控制器 5/40、BC 2/40），輪過載回合 21 → 5。**仍是弱點**：盲策略看不到台階深度，多階連跳常落在踢面邊緣。
+- 耐推能力不變；但地形評估的上坡（13.6° → 7.2°）、大碎石、起伏退步（只練平地 + 台階造成遺忘）→ 交給 rl_v3_terrain 的地形課程。
+- 詳細：[sim/rl/README.md](sim/rl/README.md#rl_v2_jump指令式跳躍--跳上台階)
 
 ## 5. 電路規劃
 
@@ -200,7 +212,8 @@ python terrain_demo.py             # 坡道 / 減速丘 / 台階
 - [x] 電路規劃（PDB-S、CAN、BMS、實測計畫）
 - [x] RL 環境 + 馬達電流模型 + PPO 速度追蹤（前後 / 轉向）= rl_v1_walk
 - [x] 耐推 / 自平衡測試平台（15 種擾動，LQR 理想 / 實機 vs RL）
-- [ ] rl_v2_jump：指令式跳躍 + 跳上台階（訓練中）
+- [x] rl_v2_jump：指令式跳躍 3–12 cm（誤差 ≤ 1 cm）+ 跳上台階（成功 10/40，仍是弱點）
+- [ ] rl_v3_terrain：地形課程 + 架構升級（10 幀歷史 + 特權 critic）
 - [ ] 電池 + CAN BMS 選型 → 更新 CAD 外框
 - [ ] 電源供應器實測電流 → 分電板定版
 - [ ] 實機控制骨架（CAN 驅動、IMU、看門狗）→ 吊架測試 → 實機平衡
