@@ -257,11 +257,38 @@ python bench.py --models lqr lqr_real runs/rl_v1_walk/model_last.zip runs/exp_ha
 python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --names "LQR 實機" "RL v1 走路" --tag lqr_real_vs_rl_v1 --video
 ```
 
+### 日常等級結果（2026-12-10，LQR 實機 vs RL v1 走路）
+
+| 場景 | 單位 | 範圍 | LQR 實機 | RL v1 走路 |
+|---|---|---|---|---|
+| 前 / 後推 (0.2 s) | N | 25–200 | ≥ 200 全過 | ≥ 200 全過 |
+| 側推 (0.2 s) | N | 25–150 | ≥ 150 全過 | ≥ 150 全過 |
+| 行進中迎面推 | N | 25–200 | ≥ 200 全過 | ≥ 200 全過 |
+| 撞擊（瞬間速度） | m/s | 0.1–1.0 | ≥ 1.0 全過 | ≥ 1.0 全過 |
+| 負重 | kg | 0–10 | ≥ 10 全過 | ≥ 10 全過 |
+| 落下 | cm | 2–20 | ≥ 20 全過 | ≥ 20 全過 |
+| 凸塊（雙輪 / 單輪） | cm | 1–10 | 4 / **6**（卡住） | 4 / 4（卡住） |
+| 台階下 | cm | 2.5–20 | 12.5（**輪過載** 1058 N） | **≥ 20 全過**（單輪峰值 724 N） |
+| 台階上 | cm | 1–12 | 1（跌倒） | 1（跌倒） |
+| 斜坡上行 | ° | 0–20 | 2.5（卡住） | 2.5（跌倒） |
+| 低摩擦（急加減速） | μ | 1.0–0.1 | ≥ 0.1 全過 | ≥ 0.1 全過 |
+| 致動延遲 + 推 100 N | ms | 0–20 | 18 | 18 |
+| IMU 俯仰偏移 | ° | 0–10 | 2（漂走） | **6**（漂走） |
+
+（`runs/bench/lqr_real_vs_rl_v1/bench.md`、`bench.json` 含每級單輪峰值）
+
+**解讀**：日常等級的推、撞、負重、落下，兩者**都全部通過**——在正常使用範圍內耐推不是問題。
+真正的差別在**感測出錯**（台階下輪子離地、IMU 偏移）與**過障礙**（台階上、斜坡、凸塊），這些交給 rl_v2_jump / rl_v3_terrain。
+LQR 下 12.5 cm 以上台階時落地太硬（單輪 > 1000 N），RL 下 20 cm 仍在 724 N。
+
+<details>
+<summary>舊範圍（找極限用，2026-12-09；推到 700 N、落下 60 cm、負重 20 kg，已不再使用）</summary>
+
 精華（左 LQR 實機、右 RL v1 走路；前推 250 N → 側推 200 N → 台階下 15 cm → IMU 偏移 5°）：
 
 ![highlight](runs/bench/lqr_real_vs_rl_v1/highlight.gif)
 
-完整 15 個場景並排影片：[bench.mp4](runs/bench/lqr_real_vs_rl_v1/bench.mp4)（每個場景挑兩者結果不同的最低等級）
+並排影片：[bench.mp4](runs/bench/lqr_real_vs_rl_v1/bench.mp4)
 
 | 場景 | 單位 | LQR 理想 | LQR 實機 | **RL v1 走路** | 實驗 exp_hard |
 |---|---|---|---|---|---|
@@ -283,11 +310,13 @@ python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --names "LQR �
 
 ![bench](runs/bench/lqr_vs_rl/bench.png)
 
-**RL 的強項（= LQR 的結構限制）**
+</details>
+
+**RL 的強項（= LQR 的結構限制）**（以下數字為舊範圍的極限值）
 
 - **感測出錯時還站得住**：下台階時輪子短暫離地，LQR 實機的速度（輪編碼器）瞬間錯誤 → 7.5 cm 就倒；RL 撐到 30 cm。IMU 零點偏 3° LQR 就把它當成真的傾斜、一路往前漂；RL 到 6°（exp_hard 9°）。
 - **側推**：LQR 沒有側向（滾轉）迴路、腿鎖成固定姿勢，側推只能硬吃（150 N）；RL 的腿可以動，撐到 200 N。
-- **沒有模型也能用**：RL 沒用到重心、質量、擺長這些模型參數，負重 20 kg 照樣站。
+- **沒有模型也能用**：RL 沒用到重心、質量、擺長這些模型參數，負重照樣站。
 
 **LQR 的強項（誠實列出）**
 
