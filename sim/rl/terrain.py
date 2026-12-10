@@ -10,9 +10,9 @@
     gravel_s        小碎石 Ø 5–8 cm,   高 0.5 → 2.5 cm
     gravel_m        中碎石 Ø 10–16 cm, 高 1 → 5 cm
     gravel_l        大碎石 Ø 20–35 cm, 高 2 → 10 cm
-    rough           不規則起伏 (波長約 1 m), 振幅 2 → 12 cm
+    rough           不規則起伏 (波長約 1 m), 振幅 2 → 20 cm
     stairs_up       先上樓梯再下樓梯 (環形), 級高 2 → 10 cm, 級深 0.6 m
-    stairs_down     下樓梯 (中心高、往外降到 0), 級高 2 → 10 cm
+    stairs_down     下樓梯 (中心高、往外降到 0), 級高 2 → 20 cm
     friction        摩擦棋盤 (1.25 m 方格, 低 μ 與 μ 1.0 交錯 → 會遇到單輪打滑), μ 0.8 → 0.1
     dock            停靠站架 (平地 + 站架, 從坐在站架上起步)
 
@@ -49,9 +49,11 @@ def level_value(row, lvl):
         _, h0, h1 = GRAVEL[row]
         return round(100 * (h0 + (h1 - h0) * f), 1), "cm"
     if row == "rough":
-        return round(2 + 10 * f, 1), "cm"
-    if row in ("stairs_up", "stairs_down"):
+        return round(2 + 18 * f, 1), "cm"
+    if row == "stairs_up":
         return round(2 + 8 * f, 1), "cm"
+    if row == "stairs_down":
+        return round(2 + 18 * f, 1), "cm"
     if row == "friction":
         return FRIC_MU[lvl], "μ"
     if row == "flat":
@@ -98,10 +100,10 @@ class Terrain:
             h = self._gravel(n, r0, r1, hmax)
             h[dist < PLATFORM * 0.6] = 0.0                   # 出生點留一小塊平地
         elif row == "rough":
-            h = (0.02 + 0.10 * f) * self._smooth_noise(n, 1.0)
+            h = (0.02 + 0.18 * f) * self._smooth_noise(n, 1.0)
             h = (h - h[dist < PLATFORM].mean()) * taper
         elif row in ("stairs_up", "stairs_down"):
-            rise = 0.02 + 0.08 * f
+            rise = 0.02 + (0.08 if row == "stairs_up" else 0.18) * f     # 上: 受限於跳躍能力 ≈12 cm
             tread = 0.6
             nst = int(L / 2 // tread)                         # 山脊單邊級數
             if row == "stairs_up":

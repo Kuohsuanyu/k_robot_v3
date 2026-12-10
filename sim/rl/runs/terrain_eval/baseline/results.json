@@ -1,0 +1,3055 @@
+{
+ "rows": [
+  "flat",
+  "slope_up",
+  "slope_down",
+  "gravel_s",
+  "gravel_m",
+  "gravel_l",
+  "rough",
+  "stairs_up",
+  "stairs_down",
+  "friction",
+  "dock"
+ ],
+ "names": [
+  "LQR 實機",
+  "RL v1 走路"
+ ],
+ "trials": 3,
+ "need": 2,
+ "results": {
+  "flat": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.052
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.8,
+       "vx_err": 0.052
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.55,
+       "i_peak": 11.7,
+       "vx_err": 0.053
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.55,
+       "i_peak": 11.7,
+       "vx_err": 0.053
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 11.7,
+       "vx_err": 0.053
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 24.8,
+       "vx_err": 0.073
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 12.8,
+       "vx_err": 0.064
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 11.3,
+       "vx_err": 0.065
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.6,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 16.6,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 17.4,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 15.3,
+       "vx_err": 0.077
+      }
+     ]
+    ]
+   }
+  },
+  "slope_up": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     0,
+     0,
+     0,
+     0
+    ],
+    "max_level": 1,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.3,
+       "i_peak": 11.7,
+       "vx_err": 0.13
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.3,
+       "i_peak": 11.7,
+       "vx_err": 0.13
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.3,
+       "i_peak": 11.7,
+       "vx_err": 0.13
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.65,
+       "i_peak": 11.8,
+       "vx_err": 0.212
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.65,
+       "i_peak": 11.8,
+       "vx_err": 0.211
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.65,
+       "i_peak": 11.8,
+       "vx_err": 0.211
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.23,
+       "i_peak": 11.7,
+       "vx_err": 0.322
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.23,
+       "i_peak": 11.7,
+       "vx_err": 0.322
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.23,
+       "i_peak": 11.7,
+       "vx_err": 0.322
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.5,
+       "i_peak": 11.8,
+       "vx_err": 0.414
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.49,
+       "i_peak": 11.8,
+       "vx_err": 0.414
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.49,
+       "i_peak": 11.8,
+       "vx_err": 0.414
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "max_level": 3,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 17.9,
+       "vx_err": 0.105
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 17.9,
+       "vx_err": 0.105
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 17.9,
+       "vx_err": 0.105
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 17.7,
+       "vx_err": 0.134
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 17.7,
+       "vx_err": 0.134
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 17.7,
+       "vx_err": 0.134
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.83,
+       "i_peak": 17.9,
+       "vx_err": 0.186
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.83,
+       "i_peak": 17.9,
+       "vx_err": 0.186
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.83,
+       "i_peak": 17.9,
+       "vx_err": 0.186
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.82,
+       "i_peak": 17.7,
+       "vx_err": 0.233
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.82,
+       "i_peak": 17.7,
+       "vx_err": 0.233
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.82,
+       "i_peak": 17.7,
+       "vx_err": 0.233
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.39,
+       "i_peak": 17.9,
+       "vx_err": 0.262
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.39,
+       "i_peak": 17.9,
+       "vx_err": 0.262
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.39,
+       "i_peak": 17.9,
+       "vx_err": 0.262
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.91,
+       "i_peak": 17.7,
+       "vx_err": 0.255
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.91,
+       "i_peak": 17.7,
+       "vx_err": 0.254
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.91,
+       "i_peak": 17.7,
+       "vx_err": 0.253
+      }
+     ]
+    ]
+   }
+  },
+  "slope_down": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.66,
+       "i_peak": 11.7,
+       "vx_err": 0.157
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.66,
+       "i_peak": 11.7,
+       "vx_err": 0.157
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.66,
+       "i_peak": 11.7,
+       "vx_err": 0.157
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.65,
+       "i_peak": 11.8,
+       "vx_err": 0.245
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.65,
+       "i_peak": 11.8,
+       "vx_err": 0.245
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.65,
+       "i_peak": 11.8,
+       "vx_err": 0.245
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 11.7,
+       "vx_err": 0.33
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 11.7,
+       "vx_err": 0.33
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 11.7,
+       "vx_err": 0.33
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 11.8,
+       "vx_err": 0.41
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 11.8,
+       "vx_err": 0.411
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 11.8,
+       "vx_err": 0.411
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 11.7,
+       "vx_err": 0.453
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 11.7,
+       "vx_err": 0.453
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 11.7,
+       "vx_err": 0.453
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 11.8,
+       "vx_err": 0.398
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 11.8,
+       "vx_err": 0.398
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 11.8,
+       "vx_err": 0.398
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 18.1,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 18.1,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 18.1,
+       "vx_err": 0.078
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.6,
+       "i_peak": 17.7,
+       "vx_err": 0.13
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.6,
+       "i_peak": 17.7,
+       "vx_err": 0.13
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.6,
+       "i_peak": 17.7,
+       "vx_err": 0.13
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.56,
+       "i_peak": 18.1,
+       "vx_err": 0.129
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.56,
+       "i_peak": 18.1,
+       "vx_err": 0.129
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.57,
+       "i_peak": 18.1,
+       "vx_err": 0.129
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.28,
+       "i_peak": 17.7,
+       "vx_err": 0.129
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.28,
+       "i_peak": 17.7,
+       "vx_err": 0.129
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.26,
+       "i_peak": 17.7,
+       "vx_err": 0.13
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.2,
+       "i_peak": 18.1,
+       "vx_err": 0.143
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.2,
+       "i_peak": 18.1,
+       "vx_err": 0.143
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.17,
+       "i_peak": 18.1,
+       "vx_err": 0.144
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.96,
+       "i_peak": 17.7,
+       "vx_err": 0.163
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.92,
+       "i_peak": 17.7,
+       "vx_err": 0.16
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.76,
+       "i_peak": 23.6,
+       "vx_err": 0.163
+      }
+     ]
+    ]
+   }
+  },
+  "gravel_s": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.51,
+       "i_peak": 11.4,
+       "vx_err": 0.046
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.47,
+       "i_peak": 11.7,
+       "vx_err": 0.049
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.47,
+       "i_peak": 11.1,
+       "vx_err": 0.051
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 10.9,
+       "vx_err": 0.052
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.43,
+       "i_peak": 11.8,
+       "vx_err": 0.055
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.37,
+       "i_peak": 11.3,
+       "vx_err": 0.059
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.28,
+       "i_peak": 10.8,
+       "vx_err": 0.071
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.33,
+       "i_peak": 11.7,
+       "vx_err": 0.062
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.36,
+       "i_peak": 11.1,
+       "vx_err": 0.06
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 10.2,
+       "vx_err": 0.079
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.28,
+       "i_peak": 11.8,
+       "vx_err": 0.069
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.28,
+       "i_peak": 11.1,
+       "vx_err": 0.069
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 10.8,
+       "vx_err": 0.08
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 11.7,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 10.7,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 10.2,
+       "vx_err": 0.096
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 11.8,
+       "vx_err": 0.088
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 9.7,
+       "vx_err": 0.095
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 20.8,
+       "vx_err": 0.071
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 18.0,
+       "vx_err": 0.077
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 16.2,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 14.7,
+       "vx_err": 0.073
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.16,
+       "i_peak": 17.7,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 22.6,
+       "vx_err": 0.074
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.22,
+       "i_peak": 12.4,
+       "vx_err": 0.073
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 18.0,
+       "vx_err": 0.077
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 16.8,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.15,
+       "i_peak": 13.1,
+       "vx_err": 0.082
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 17.7,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 14.7,
+       "vx_err": 0.077
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.11,
+       "i_peak": 14.0,
+       "vx_err": 0.085
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 18.0,
+       "vx_err": 0.079
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.15,
+       "i_peak": 17.7,
+       "vx_err": 0.081
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 13.4,
+       "vx_err": 0.088
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 17.7,
+       "vx_err": 0.09
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 15.4,
+       "vx_err": 0.087
+      }
+     ]
+    ]
+   }
+  },
+  "gravel_m": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     2
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.46,
+       "i_peak": 11.8,
+       "vx_err": 0.055
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 11.7,
+       "vx_err": 0.053
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.4,
+       "i_peak": 11.6,
+       "vx_err": 0.058
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.22,
+       "i_peak": 11.0,
+       "vx_err": 0.079
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.32,
+       "i_peak": 11.7,
+       "vx_err": 0.069
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 11.4,
+       "vx_err": 0.082
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.79,
+       "i_peak": 11.5,
+       "vx_err": 0.129
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.97,
+       "i_peak": 11.7,
+       "vx_err": 0.105
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.1,
+       "i_peak": 11.7,
+       "vx_err": 0.091
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.57,
+       "i_peak": 13.3,
+       "vx_err": 0.158
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.9,
+       "i_peak": 11.7,
+       "vx_err": 0.116
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.84,
+       "i_peak": 10.7,
+       "vx_err": 0.124
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.18,
+       "i_peak": 12.4,
+       "vx_err": 0.204
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.67,
+       "i_peak": 11.7,
+       "vx_err": 0.142
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.68,
+       "i_peak": 11.1,
+       "vx_err": 0.144
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.24,
+       "i_peak": 11.7,
+       "vx_err": 0.196
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.03,
+       "i_peak": 13.4,
+       "vx_err": 0.348
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.88,
+       "i_peak": 11.0,
+       "vx_err": 0.241
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 17.7,
+       "vx_err": 0.075
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 18.1,
+       "vx_err": 0.073
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 17.4,
+       "vx_err": 0.074
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.12,
+       "i_peak": 14.7,
+       "vx_err": 0.083
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.24,
+       "i_peak": 17.8,
+       "vx_err": 0.07
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 24.5,
+       "vx_err": 0.084
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.06,
+       "i_peak": 13.1,
+       "vx_err": 0.096
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.04,
+       "i_peak": 18.1,
+       "vx_err": 0.094
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.05,
+       "i_peak": 18.1,
+       "vx_err": 0.095
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.02,
+       "i_peak": 11.9,
+       "vx_err": 0.1
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.93,
+       "i_peak": 17.8,
+       "vx_err": 0.112
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.71,
+       "i_peak": 17.9,
+       "vx_err": 0.133
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.75,
+       "i_peak": 12.4,
+       "vx_err": 0.135
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.74,
+       "i_peak": 18.1,
+       "vx_err": 0.141
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.75,
+       "i_peak": 23.3,
+       "vx_err": 0.136
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.42,
+       "i_peak": 17.8,
+       "vx_err": 0.178
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.59,
+       "i_peak": 17.8,
+       "vx_err": 0.212
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 20.0,
+       "vx_err": 0.128
+      }
+     ]
+    ]
+   }
+  },
+  "gravel_l": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     0,
+     1,
+     0
+    ],
+    "max_level": 2,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.36,
+       "i_peak": 10.9,
+       "vx_err": 0.07
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.35,
+       "i_peak": 11.7,
+       "vx_err": 0.071
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.26,
+       "i_peak": 10.5,
+       "vx_err": 0.08
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.91,
+       "i_peak": 11.4,
+       "vx_err": 0.114
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.11,
+       "i_peak": 11.8,
+       "vx_err": 0.095
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.05,
+       "i_peak": 9.6,
+       "vx_err": 0.102
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.59,
+       "i_peak": 11.4,
+       "vx_err": 0.154
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.25,
+       "i_peak": 13.7,
+       "vx_err": 0.187
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.78,
+       "i_peak": 12.5,
+       "vx_err": 0.13
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.26,
+       "i_peak": 13.1,
+       "vx_err": 0.284
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.14,
+       "i_peak": 11.8,
+       "vx_err": 0.454
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.03,
+       "i_peak": 11.0,
+       "vx_err": 0.317
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.71,
+       "i_peak": 12.4,
+       "vx_err": 0.251
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.94,
+       "i_peak": 11.7,
+       "vx_err": 0.309
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.54,
+       "i_peak": 11.0,
+       "vx_err": 0.533
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     2,
+     1
+    ],
+    "max_level": 4,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 12.8,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 18.0,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 15.4,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.0,
+       "i_peak": 14.6,
+       "vx_err": 0.102
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.07,
+       "i_peak": 17.6,
+       "vx_err": 0.101
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 15.5,
+       "vx_err": 0.084
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.94,
+       "i_peak": 14.4,
+       "vx_err": 0.113
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.73,
+       "i_peak": 18.0,
+       "vx_err": 0.122
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.89,
+       "i_peak": 23.4,
+       "vx_err": 0.117
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.95,
+       "i_peak": 17.6,
+       "vx_err": 0.183
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.39,
+       "i_peak": 17.6,
+       "vx_err": 0.167
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.25,
+       "i_peak": 14.0,
+       "vx_err": 0.179
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.41,
+       "i_peak": 12.6,
+       "vx_err": 0.173
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.76,
+       "i_peak": 24.5,
+       "vx_err": 0.234
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.86,
+       "i_peak": 15.6,
+       "vx_err": 0.306
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.85,
+       "i_peak": 17.6,
+       "vx_err": 0.216
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 2.27,
+       "i_peak": 17.6,
+       "vx_err": 0.278
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.47,
+       "i_peak": 11.7,
+       "vx_err": 0.542
+      }
+     ]
+    ]
+   }
+  },
+  "rough": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     1
+    ],
+    "max_level": 4,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.52,
+       "i_peak": 17.7,
+       "vx_err": 0.055
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.49,
+       "i_peak": 14.3,
+       "vx_err": 0.059
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.56,
+       "i_peak": 14.7,
+       "vx_err": 0.044
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.24,
+       "i_peak": 30.9,
+       "vx_err": 0.122
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.55,
+       "i_peak": 21.5,
+       "vx_err": 0.059
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.42,
+       "i_peak": 13.8,
+       "vx_err": 0.083
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.43,
+       "i_peak": 27.7,
+       "vx_err": 0.081
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.98,
+       "i_peak": 28.5,
+       "vx_err": 0.157
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.24,
+       "i_peak": 15.7,
+       "vx_err": 0.102
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.13,
+       "i_peak": 15.7,
+       "vx_err": 0.143
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.65,
+       "i_peak": 29.8,
+       "vx_err": 0.208
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 29.8,
+       "vx_err": 0.113
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.83,
+       "i_peak": 31.4,
+       "vx_err": 0.193
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.38,
+       "i_peak": 43.2,
+       "vx_err": 0.331
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.91,
+       "i_peak": 31.3,
+       "vx_err": 0.136
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.72,
+       "i_peak": 17.2,
+       "vx_err": 0.531
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 1.57,
+       "i_peak": 46.9,
+       "vx_err": 0.698
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.44,
+       "i_peak": 15.9,
+       "vx_err": 0.223
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 17.3,
+       "vx_err": 0.077
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 15.7,
+       "vx_err": 0.072
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 18.9,
+       "vx_err": 0.072
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 23.3,
+       "vx_err": 0.084
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.23,
+       "i_peak": 12.6,
+       "vx_err": 0.074
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.27,
+       "i_peak": 18.5,
+       "vx_err": 0.073
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.2,
+       "i_peak": 29.3,
+       "vx_err": 0.084
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 23.0,
+       "vx_err": 0.089
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.13,
+       "i_peak": 16.1,
+       "vx_err": 0.091
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.17,
+       "i_peak": 20.7,
+       "vx_err": 0.133
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.98,
+       "i_peak": 22.7,
+       "vx_err": 0.136
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.24,
+       "i_peak": 24.0,
+       "vx_err": 0.094
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.18,
+       "i_peak": 25.7,
+       "vx_err": 0.136
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.43,
+       "i_peak": 28.3,
+       "vx_err": 0.161
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.19,
+       "i_peak": 20.7,
+       "vx_err": 0.092
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.39,
+       "i_peak": 19.2,
+       "vx_err": 0.212
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.07,
+       "i_peak": 30.1,
+       "vx_err": 0.182
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.63,
+       "i_peak": 24.4,
+       "vx_err": 0.152
+      }
+     ]
+    ]
+   }
+  },
+  "stairs_up": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "max_level": 0,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.24,
+       "i_peak": 10.9,
+       "vx_err": 0.092
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.33,
+       "i_peak": 11.7,
+       "vx_err": 0.085
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.33,
+       "i_peak": 11.7,
+       "vx_err": 0.085
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.65,
+       "i_peak": 11.0,
+       "vx_err": 0.323
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.32,
+       "i_peak": 11.8,
+       "vx_err": 0.435
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.32,
+       "i_peak": 11.8,
+       "vx_err": 0.435
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.71,
+       "i_peak": 11.8,
+       "vx_err": 0.511
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.71,
+       "i_peak": 11.7,
+       "vx_err": 0.511
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.71,
+       "i_peak": 11.7,
+       "vx_err": 0.511
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "max_level": 1,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.07,
+       "i_peak": 13.0,
+       "vx_err": 0.091
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.06,
+       "i_peak": 18.0,
+       "vx_err": 0.093
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.06,
+       "i_peak": 18.0,
+       "vx_err": 0.093
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.89,
+       "i_peak": 20.1,
+       "vx_err": 0.183
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 1.45,
+       "i_peak": 18.2,
+       "vx_err": 0.193
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 2.62,
+       "i_peak": 19.3,
+       "vx_err": 0.173
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.78,
+       "i_peak": 13.7,
+       "vx_err": 0.503
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.78,
+       "i_peak": 18.0,
+       "vx_err": 0.504
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.78,
+       "i_peak": 18.0,
+       "vx_err": 0.504
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.77,
+       "i_peak": 13.4,
+       "vx_err": 0.504
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.77,
+       "i_peak": 17.6,
+       "vx_err": 0.504
+      },
+      {
+       "ok": false,
+       "fell": false,
+       "moved": 0.77,
+       "i_peak": 17.6,
+       "vx_err": 0.504
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ]
+    ]
+   }
+  },
+  "stairs_down": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.53,
+       "i_peak": 11.7,
+       "vx_err": 0.077
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.52,
+       "i_peak": 11.7,
+       "vx_err": 0.077
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.53,
+       "i_peak": 11.7,
+       "vx_err": 0.077
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.5,
+       "i_peak": 11.8,
+       "vx_err": 0.09
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.5,
+       "i_peak": 11.8,
+       "vx_err": 0.09
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.5,
+       "i_peak": 11.8,
+       "vx_err": 0.089
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.49,
+       "i_peak": 12.8,
+       "vx_err": 0.086
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.49,
+       "i_peak": 12.8,
+       "vx_err": 0.087
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.49,
+       "i_peak": 12.8,
+       "vx_err": 0.088
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 17.8,
+       "vx_err": 0.089
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 17.9,
+       "vx_err": 0.088
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.48,
+       "i_peak": 18.2,
+       "vx_err": 0.088
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.47,
+       "i_peak": 23.7,
+       "vx_err": 0.095
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.47,
+       "i_peak": 23.7,
+       "vx_err": 0.095
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.47,
+       "i_peak": 23.7,
+       "vx_err": 0.095
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.76,
+       "i_peak": 29.2,
+       "vx_err": 0.135
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 30.3,
+       "vx_err": 0.146
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 27.5,
+       "vx_err": 0.109
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "max_level": 5,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.36,
+       "i_peak": 17.9,
+       "vx_err": 0.06
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.35,
+       "i_peak": 17.9,
+       "vx_err": 0.061
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.31,
+       "i_peak": 17.9,
+       "vx_err": 0.065
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.43,
+       "i_peak": 17.7,
+       "vx_err": 0.064
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 17.7,
+       "vx_err": 0.064
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.43,
+       "i_peak": 17.7,
+       "vx_err": 0.064
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 17.9,
+       "vx_err": 0.069
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 17.9,
+       "vx_err": 0.07
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 17.9,
+       "vx_err": 0.07
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 29.4,
+       "vx_err": 0.074
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.44,
+       "i_peak": 29.3,
+       "vx_err": 0.076
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.43,
+       "i_peak": 29.1,
+       "vx_err": 0.076
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 31.8,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 32.5,
+       "vx_err": 0.078
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.45,
+       "i_peak": 33.3,
+       "vx_err": 0.078
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 32.7,
+       "vx_err": 0.087
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 33.1,
+       "vx_err": 0.088
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.77,
+       "i_peak": 33.6,
+       "vx_err": 0.088
+      }
+     ]
+    ]
+   }
+  },
+  "friction": {
+   "LQR 實機": {
+    "succ": [
+     3,
+     2,
+     3,
+     0,
+     0,
+     0
+    ],
+    "max_level": 2,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.11,
+       "i_peak": 36.2,
+       "vx_err": 0.13
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 38.8,
+       "vx_err": 0.127
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.14,
+       "i_peak": 12.8,
+       "vx_err": 0.119
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 3.94,
+       "i_peak": 46.9,
+       "vx_err": 0.149
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.09,
+       "i_peak": 28.6,
+       "vx_err": 0.131
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.12,
+       "i_peak": 50.4,
+       "vx_err": 0.147
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.34,
+       "i_peak": 42.9,
+       "vx_err": 0.128
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.05,
+       "i_peak": 43.0,
+       "vx_err": 0.145
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.21,
+       "i_peak": 44.2,
+       "vx_err": 0.127
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": true,
+       "moved": -0.09,
+       "i_peak": 40.7,
+       "vx_err": 0.713
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": -0.08,
+       "i_peak": 40.7,
+       "vx_err": 0.695
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": -0.07,
+       "i_peak": 38.8,
+       "vx_err": 0.688
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": true,
+       "moved": -0.19,
+       "i_peak": 40.6,
+       "vx_err": 0.782
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 0.04,
+       "i_peak": 37.0,
+       "vx_err": 0.557
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 0.04,
+       "i_peak": 44.3,
+       "vx_err": 0.56
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      },
+      {
+       "ok": false,
+       "skipped": true
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     0
+    ],
+    "max_level": 4,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.09,
+       "i_peak": 28.4,
+       "vx_err": 0.085
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.08,
+       "i_peak": 28.7,
+       "vx_err": 0.087
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.07,
+       "i_peak": 27.9,
+       "vx_err": 0.087
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.1,
+       "i_peak": 28.3,
+       "vx_err": 0.084
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.08,
+       "i_peak": 28.6,
+       "vx_err": 0.086
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.07,
+       "i_peak": 27.7,
+       "vx_err": 0.087
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.11,
+       "i_peak": 28.2,
+       "vx_err": 0.083
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.08,
+       "i_peak": 28.7,
+       "vx_err": 0.086
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.08,
+       "i_peak": 27.1,
+       "vx_err": 0.086
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.11,
+       "i_peak": 28.2,
+       "vx_err": 0.083
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.09,
+       "i_peak": 28.1,
+       "vx_err": 0.084
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.08,
+       "i_peak": 28.1,
+       "vx_err": 0.085
+      }
+     ],
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.13,
+       "i_peak": 28.1,
+       "vx_err": 0.081
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.1,
+       "i_peak": 21.5,
+       "vx_err": 0.083
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 4.09,
+       "i_peak": 28.1,
+       "vx_err": 0.084
+      }
+     ],
+     [
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 0.14,
+       "i_peak": 16.5,
+       "vx_err": 0.386
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 0.14,
+       "i_peak": 16.8,
+       "vx_err": 0.385
+      },
+      {
+       "ok": false,
+       "fell": true,
+       "moved": 0.14,
+       "i_peak": 17.0,
+       "vx_err": 0.387
+      }
+     ]
+    ]
+   }
+  },
+  "dock": {
+   "LQR 實機": {
+    "succ": [
+     3
+    ],
+    "max_level": 0,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "t_stand": 4.9,
+       "peak_torque": {
+        "knee": 43.0,
+        "hip": 43.2,
+        "wheel": 0.6
+       }
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "t_stand": 4.9,
+       "peak_torque": {
+        "knee": 43.0,
+        "hip": 43.2,
+        "wheel": 0.6
+       }
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "t_stand": 4.9,
+       "peak_torque": {
+        "knee": 43.0,
+        "hip": 43.2,
+        "wheel": 0.6
+       }
+      }
+     ]
+    ]
+   },
+   "RL v1 走路": {
+    "succ": [
+     3
+    ],
+    "max_level": 0,
+    "runs": [
+     [
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.63,
+       "t_stand": 0.12,
+       "i_peak": 30.3
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.63,
+       "t_stand": 0.12,
+       "i_peak": 30.3
+      },
+      {
+       "ok": true,
+       "fell": false,
+       "moved": 3.63,
+       "t_stand": 0.12,
+       "i_peak": 30.3
+      }
+     ]
+    ]
+   }
+  }
+ }
+}

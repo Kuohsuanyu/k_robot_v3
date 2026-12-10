@@ -355,8 +355,9 @@ python jump_expert.py          # 示範控制器自我測試 (平地 / 台階)
 | 平地 | 0（最高級 ±1 cm 起伏） |
 | 上坡（環形山脊：先上後下）/ 下坡 | 4° → 20° |
 | 小 / 中 / 大碎石 | Ø 5–8 / 10–16 / 20–35 cm；高 0.5→2.5 / 1→5 / 2→10 cm |
-| 不規則起伏（波長 1 m） | 振幅 2 → 12 cm |
-| 上樓梯（環形）/ 下樓梯 | 級高 2 → 10 cm，級深 0.6 m |
+| 不規則起伏（波長 1 m） | 振幅 2 → 20 cm |
+| 上樓梯（環形）| 級高 2 → 10 cm，級深 0.6 m（受限於跳躍能力 ≈ 12 cm） |
+| 下樓梯 | 級高 2 → 20 cm |
 | 低摩擦棋盤（1.25 m 方格，與 μ 1.0 交錯 → 單輪打滑） | μ 0.8 → 0.1 |
 | 停靠站架 | 從坐在站架上（髖高 404 mm）起步 → 站起 → 開走 |
 
@@ -387,6 +388,23 @@ python pipeline.py --run --from rl_v3_terrain
 |---|---|---|
 | `terrain_eval.py` | 每種地形逐級測（每級 3 次、2 次成功才過：8 s 內走 ≥ 2.5 m 沒跌倒）；站架起步測站起時間 + 峰值扭力 | `runs/terrain_eval/<tag>/` table.md、heatmap.png、results.json |
 | `bench.py` | 15 種推擾 / 撞擊 / 負重 / 延遲 / 台階 / 斜坡 / IMU 偏移，逐級加大，每級 5 次 | `runs/bench/<tag>/` |
+
+**基準（訓練地形之前）：LQR 實機 vs rl_v1_walk**（`runs/terrain_eval/baseline/`；每格 3 次、盲走 0.6 m/s）
+
+| 地形 | LQR 實機 | RL v1 走路 |
+|---|---|---|
+| 平地 / 下坡 20° / 小碎石 2.5 cm / 下樓梯 20 cm | 全過 | 全過 |
+| 上坡 | 7.2° | **13.6°** |
+| 中碎石 | 5 cm（最高級 2/3） | 5 cm 全過 |
+| 大碎石 | 5.2 cm | **8.4 cm** |
+| 不規則起伏 | 16.4 cm | **20 cm 全過** |
+| 上樓梯 | 2 cm | 3.6 cm |
+| 低摩擦棋盤 | μ 0.45 | **μ 0.2** |
+| 停靠站架起步 | 3/3（站起 4.9 s、峰值 43 N·m） | 3/3（0.12 s 猛站起，之後 rl_v4_dock 要學平順） |
+
+![地形熱圖](runs/terrain_eval/baseline/heatmap.png)
+
+兩者都過不了的：**上樓梯 > 4 cm、上坡 > 14°** → rl_v2_jump（跳台階）與 rl_v3_terrain（坡 / 樓梯課程）要補的。
 
 ```bash
 python terrain_eval.py --models lqr_real runs/rl_v1_walk/model_last.zip runs/rl_v2_jump/model_last.zip --names "LQR 實機" "RL v1" "RL v2 跳躍" --tag v2
