@@ -198,7 +198,8 @@ class TerrainEnv(je.JumpEnv):
             info["episode_stats"] = dict(i_leg_peak=self.stats["i_leg_peak"].copy(),
                                          i_leg_mean=self.stats["i_leg_sum"] / max(1, self.stats["n"]),
                                          steps=self.t, fell=bool(te), row=self.row, level=self.lvl_now,
-                                         jumps=len(self.jump_log), jump_err=float("nan"))
+                                         jumps=len(self.jump_log), jump_err=float("nan"),
+                                         fn_peak=self.stats["fn_peak"], fn_over=self.stats["fn_over"])
         return obs, r, te, trunc, info
 
 

@@ -157,21 +157,28 @@ class LogCB(BaseCallback):
                    fall_rate=np.mean([float(e["fell"]) for e in self.ep]),
                    i_leg_mean=np.mean([e["i_leg_mean"].mean() for e in self.ep]),
                    i_leg_peak=np.max([e["i_leg_peak"].max() for e in self.ep]))
-        if "fn_peak" in self.ep[0]:
-            row["wheel_fn_p95"] = float(np.percentile([e["fn_peak"] for e in self.ep], 95))
-            row["wheel_over_rate"] = float(np.mean([e["fn_over"] > 0 for e in self.ep]))
-        if "levels" in self.ep[-1]:
-            lv = self.ep[-1]["levels"]
-            row["terrain_level"] = float(np.mean(list(lv.values())))
-            self.levels = lv
-        if "jumps" in self.ep[0]:
-            je = [e["jump_err"] for e in self.ep if e["jumps"] and not np.isnan(e["jump_err"])]
-            row["jumps_per_ep"] = np.mean([e["jumps"] for e in self.ep])
+        fe = [e for e in self.ep if "fn_peak" in e]
+        if fe:
+            row["wheel_fn_p95"] = float(np.percentile([e["fn_peak"] for e in fe], 95))
+            row["wheel_over_rate"] = float(np.mean([e["fn_over"] > 0 for e in fe]))
+        # 選用欄位: 不是每個回合都有 (例如地形回合走出邊界沒有 levels), 用「有的回合」算
+        lvs = [e["levels"] for e in self.ep if "levels" in e]
+        if lvs:
+            row["terrain_level"] = float(np.mean(list(lvs[-1].values())))
+            self.levels = lvs[-1]
+        jp = [e for e in self.ep if "jumps" in e]
+        if jp:
+            je = [e["jump_err"] for e in jp if e["jumps"] and not np.isnan(e["jump_err"])]
+            row["jumps_per_ep"] = np.mean([e["jumps"] for e in jp])
             row["jump_err_cm"] = 100 * np.mean(je) if je else float("nan")
         for k, v in self.rsum.items():
             row["r_" + k] = v / max(1, self.nstep)
         if self.w is None:
-            self.w = csv.DictWriter(self.f, fieldnames=list(row.keys()))
+            # 欄位以第一列為準; 之後才出現的選用欄位略過 (extrasaction), 缺的留空 → CSV 不會中途報錯
+            opt = ["wheel_fn_p95", "wheel_over_rate", "terrain_level", "jumps_per_ep", "jump_err_cm"]
+            keys = list(row.keys())
+            keys = keys[:6] + [k for k in opt if k not in keys[:6]] + [k for k in keys[6:] if k not in opt]
+            self.w = csv.DictWriter(self.f, fieldnames=keys, extrasaction="ignore", restval="")
             if not self.append:
                 self.w.writeheader()
         self.w.writerow({k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()})
