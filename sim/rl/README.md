@@ -12,7 +12,8 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 | `bc_pretrain.py` | 行為複製 + DAgger：用 LQR 示範初始化策略網路 |
 | `train.py` | PPO 訓練（從零或從 BC 微調） |
 | `vec_env.py` | 一個子行程跑多個環境的 VecEnv（Windows 行程間通訊延遲大，批次傳比較快） |
-| `evaluate.py` | 固定指令序列評估：速度追蹤、扭力、相電流、每腿母線電流 → 圖 + CSV + JSON + 影片 |
+| `evaluate.py` | 固定指令序列評估：速度追蹤、扭力、相電流、每腿母線電流 → 圖 + CSV + JSON + 影片（`--expert` 改跑 LQR） |
+| `compare.py` | LQR vs RL 逐段比較（穩定時間、穩態誤差、耗能、電流）+ 疊圖 + 左右並排影片 |
 | `runs/<name>/` | `model_last.zip`（策略）、`vecnorm.pkl`（觀測正規化）、`progress.csv`、`eval/` |
 
 ## 環境設計
@@ -97,6 +98,54 @@ python evaluate.py --run ppo_v2 --expert --out runs/ppo_v2/eval_lqr   # LQR 基�
 
 ![tracking](runs/ppo_v2/eval/tracking.png)
 ![currents](runs/ppo_v2/eval/currents.png)
+
+### LQR vs RL：RL 到底變好了什麼？
+
+同一個模型、同一組指令、同樣的扭力-轉速限制。左 LQR、右 RL：
+
+![compare](runs/ppo_v2/compare/compare_small.gif)
+
+完整影片：[並排 compare.mp4](runs/ppo_v2/compare/compare.mp4)、[純 LQR](runs/ppo_v2/eval_lqr/eval.mp4)、[純 RL](runs/ppo_v2/eval/eval.mp4)；數據 `python compare.py --run ppo_v2` → [compare.json](runs/ppo_v2/compare/compare.json)
+
+![compare](runs/ppo_v2/compare/compare.png)
+
+**逐段比較**（穩定時間 = 誤差此後一直在階躍 ±10 % 內；穩態誤差 = 段落最後 1 s 平均）
+
+| 段落 | 穩定時間 LQR → RL | 穩態誤差 LQR → RL |
+|---|---|---|
+| 前進 0.5 | 1.06 → **0.52 s** | vx 0.030 → **0.009** m/s |
+| 前進 1.0 | 1.02 → **0.64 s** | vx 0.030 → **0.001** m/s |
+| 停 | 1.20 → **0.70 s** | vx 0.032 → **0.020** m/s |
+| 後退 0.6 | 1.06 → **0.52 s** | vx 0.030 → **0.001** m/s |
+| 原地左轉 1.0 | 一直沒到 → **1.74 s** | wz 0.176 → **0.021** rad/s |
+| 原地右轉 1.0 | 0.20 → 0.18 s | wz 0.169 → **0.009** rad/s |
+| 前進 + 左轉 | 0.20 → 1.72 s | wz 0.151 → **0.019** rad/s |
+| 前進 + 右轉 | 兩者都沒到 | wz 0.153 ≈ 0.154；vx 0.003 → 0.090（RL 較差） |
+| 站立 | — | vx 0.005 → 0.038（RL 較差） |
+
+| 整體 | LQR | RL |
+|---|---|---|
+| vx / wz RMSE | 0.184 / 0.125 | **0.165** / 0.129 |
+| 37 s 耗能 | 3.07 Wh | 3.12 Wh（+2 %） |
+| 每腿平均電流 | 3.11 A | 3.17 A |
+| 每腿 2 ms 峰值電流 | **8.4 A** | 27.8 A |
+| 髖高標準差 | **6.8 mm** | 12.8 mm |
+
+**RL 比較好的地方**
+
+- **加減速快一倍**：前進 / 後退 / 停的穩定時間 1.0–1.2 s → 0.5–0.7 s，而且穩態幾乎沒誤差（LQR 一直慢 0.03 m/s）。LQR 的增益是在站姿附近線性化後固定的、而且位置誤差積分限幅 0.1 m，反應偏保守；RL 在大誤差時敢用更大的扭力（也因此電流尖峰較大）。
+- **轉向準**：LQR 轉向是單純比例控制（YAW_KP），有 0.15–0.18 rad/s 的穩態誤差；RL 把轉向誤差壓到 0.01–0.02。
+- **起步平順**：LQR 剛啟動時腿 PID 沒預載，髖高掉到 478 mm；RL 一開始就撐住（見髖高圖 0–2 s）。
+- **對隨機化較穩健**：RL 是在 ±15 % 增益、質量 −2..+4 kg、摩擦 0.5–1.25、推擾下訓練的；LQR 只針對標稱模型設計。
+
+**RL 比較差的地方（誠實列出）**
+
+- **電流尖峰大 3 倍**：指令突變時 RL 用到 2 ms 峰值 27.8 A/腿（LQR 8.4 A）——就是它「動作快」的代價。實機搖桿加加速度限制可大幅降低，或在獎勵裡加重功率 / 扭力變化率懲罰再訓練。
+- **身體比較晃**：髖高標準差 12.8 vs 6.8 mm，前進 + 右轉時腿有 ~2 Hz 小幅彈跳。
+- **靜止與前進 + 右轉時 vx 有小偏差**（0.04–0.09 m/s），LQR 這兩段反而準。
+- **可解釋性**：LQR 的穩定性可以分析（極點、增益裕度），RL 只能靠大量測試驗證。
+
+**結論**：RL 在「追得快、追得準、轉向」上明顯勝出，耗能幾乎一樣；代價是瞬間電流和身體晃動。實機上建議 RL 策略 + 指令斜率限制，並保留 LQR 當作備援 / 安全模式。
 
 **扭力 / 電流（最終策略）**
 

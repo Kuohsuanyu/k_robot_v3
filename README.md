@@ -95,7 +95,14 @@ PPO（stable-baselines3，CPU 多行程）學習 **前進 / 後退（vx）+ 左�
 | 每腿母線電流 平均 / 2 ms 峰值 | 3.1 A / 8.4 A | **3.2 A / 27.8 A**（指令突變瞬間） |
 | 髖 / 膝扭力 RMS | 32 N·m（額定 80 %） | 32 N·m（額定 80 %） |
 
-完整曲線、扭力表、解讀與踩坑紀錄見 [sim/rl/README.md](sim/rl/README.md)。
+**LQR（左）vs RL（右）並排**：
+
+![compare](sim/rl/runs/ppo_v2/compare/compare_small.gif)
+
+RL 變好的：加減速穩定時間 1.0–1.2 s → 0.5–0.7 s、穩態速度誤差 0.03 → ~0、轉向穩態誤差 0.17 → 0.02 rad/s、起步不下沉；耗能幾乎相同（+2 %）。
+RL 較差的：指令突變時每腿電流尖峰 8.4 → 27.8 A、髖高晃動 6.8 → 12.8 mm。
+
+完整曲線、逐段比較、扭力表、解讀與踩坑紀錄見 [sim/rl/README.md](sim/rl/README.md)；影片：[並排](sim/rl/runs/ppo_v2/compare/compare.mp4)、[純 LQR](sim/rl/runs/ppo_v2/eval_lqr/eval.mp4)、[純 RL](sim/rl/runs/ppo_v2/eval/eval.mp4)。
 
 ```bash
 cd sim/rl
