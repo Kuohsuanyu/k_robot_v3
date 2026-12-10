@@ -74,7 +74,8 @@ def _qaxis(axis, ang):
     return np.array([math.cos(ang / 2), *(np.asarray(axis, float) * s)])
 
 
-def _load(visual, terrain):
+def _load(visual, terrain, hook=None):
+    """hook(xml) -> xml: 子類別注入額外場景 (高度場地形、停靠站架…)"""
     xml = scene_xml(visual)
     if terrain:
         g = []
@@ -90,6 +91,8 @@ def _load(visual, terrain):
             g.append(f'<body name="obs_ramp{i}" mocap="true" pos="-8 {i * 3} -2"><geom name="obs_ramp{i}" type="box" '
                      f'size="{RAMP_HX} {RAMP_HY} {RAMP_HZ}" {rg}/></body>')
         xml = xml.replace("</worldbody>", "\n".join("    " + e for e in g) + "\n  </worldbody>", 1)
+    if hook is not None:
+        xml = hook(xml)
     assets = {}
     if visual:
         import re
@@ -110,8 +113,8 @@ class BipedWheelEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(self, seed=None, randomize=True, cmd=None, push=True, visual=False, terrain=False, hard=False,
-                 a_wheel=A_WHEEL):
-        self.m = _load(visual, terrain)
+                 a_wheel=A_WHEEL, scene_hook=None):
+        self.m = _load(visual, terrain, scene_hook)
         self.a_wheel = a_wheel       # 輪動作尺度 rad/s (v2/v3 = 12; v4 起 24, 輪扭力才用得到 RS03 的 60 N·m)
         self.terrain, self.hard = terrain, hard
         # 測試掛勾

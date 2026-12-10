@@ -1,4 +1,8 @@
-"""行為複製 (BC) + DAgger: 用 LQR 示範控制器初始化 PPO 策略網路, 之後再用 PPO 微調。
+"""行為複製 (BC) + DAgger: 用示範控制器初始化 PPO 策略網路, 之後再用 PPO 微調。
+
+  --task walk (預設): LQR 示範 → rl_v1_walk
+  --task jump       : jump_expert (rl_v1_walk + 蹲 / 閉環蹬 / 收腿) 示範 → rl_v2_jump
+                      學生網路從 rl_v1_walk 權重暖啟動 (觀測 26 → 28 維, 新輸入補 0; 輪尺度 12 → 24 rad/s 換算)
 
 為什麼: 輪式倒單擺一開始就會倒 (< 1 s), PPO 從零學平衡在 CPU 上要上億步。
 先讓網路模仿 LQR (只用實機拿得到的觀測), 得到一個「會平衡、會照指令走」的純神經網路策略,
@@ -6,7 +10,12 @@ PPO 再從這裡開始改善追蹤、能耗、抗擾, 並學會用腿。
 
     python bc_pretrain.py --name rl_v1_walk  → runs/rl_v1_walk/model_bc.zip + vecnorm.pkl
     python train.py --name rl_v1_walk --init runs/rl_v1_walk/model_bc.zip --steps 6e6
+
+    python bc_pretrain.py --task jump --name rl_v2_jump --stairs 0.2
+    python train.py --task jump --name rl_v2_jump --init runs/rl_v2_jump/model_bc.zip --stairs 0.3 --steps 2e7
 """
+import json
+import pickle
 import argparse
 import os
 
@@ -29,7 +38,7 @@ def rollout(env, ex, model, rms, n_steps, beta, rng):
     ex.reset()
     falls = eps = 0
     for _ in range(n_steps):
-        a_exp = ex.act()
+        a_exp = ex.act(o)
         O.append(o)
         A.append(a_exp)
         if model is None or rng.random() < beta:
@@ -37,7 +46,7 @@ def rollout(env, ex, model, rms, n_steps, beta, rng):
         else:
             on = np.clip((o - rms[0]) / np.sqrt(rms[1] + 1e-8), -10, 10)
             a, _ = model.predict(on, deterministic=True)
-            a = a + rng.normal(0, 0.05, 6)
+            a = np.clip(a + rng.normal(0, 0.05, 6), -1, 1)
         o, r, te, tr, info = env.step(a)
         if te or tr:
             falls += int(te)
@@ -68,39 +77,98 @@ def fit(model, O, A, rms, epochs=30, lr=1e-3):
     return tot / n
 
 
+def warm_start(model, src, n_obs, k_wheel):
+    """從走路策略複製權重 (輸入層多的欄位補 0) + 觀測正規化; 輪動作尺度換算 k_wheel = A_old / A_new"""
+    old = PPO.load(src, device="cpu")
+    sd, new = old.policy.state_dict(), model.policy.state_dict()
+    for k, v in sd.items():
+        if k in new and new[k].shape != v.shape:
+            w = torch.zeros_like(new[k])
+            w[:, :v.shape[1]] = v
+            sd[k] = w
+    model.policy.load_state_dict(sd)
+    with torch.no_grad():
+        an = model.policy.action_net
+        an.weight[[2, 5]] *= k_wheel
+        an.bias[[2, 5]] *= k_wheel
+    with open(os.path.join(os.path.dirname(src), "vecnorm.pkl"), "rb") as f:
+        v = pickle.load(f)
+    n0 = v.obs_rms.mean.shape[0]
+    mean, var = np.zeros(n_obs), np.ones(n_obs)
+    mean[:n0], var[:n0] = v.obs_rms.mean, v.obs_rms.var
+    for i in (18, 21):                                  # 觀測中上一步的輪動作
+        mean[i] *= k_wheel
+        var[i] *= k_wheel ** 2
+    return mean, var, n0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--name", default="rl_v1_walk")
+    ap.add_argument("--task", choices=["walk", "jump"], default="walk")
+    ap.add_argument("--name", default=None)
     ap.add_argument("--iters", type=int, default=6)
     ap.add_argument("--steps", type=int, default=40000)
+    ap.add_argument("--stairs", type=float, default=0.2, help="jump: 擺台階的回合比例")
     a = ap.parse_args()
+    a.name = a.name or ("rl_v1_walk" if a.task == "walk" else "rl_v2_jump")
     out = os.path.join(HERE, "runs", a.name)
     os.makedirs(out, exist_ok=True)
     rng = np.random.default_rng(0)
-    env = be.BipedWheelEnv(seed=11, randomize=True)
-    ex = LQRExpert(env)
-    venv = VecNormalize(DummyVecEnv([lambda: be.BipedWheelEnv(seed=0)]), norm_obs=True, norm_reward=True,
-                        clip_obs=10.0, gamma=0.99)
-    model = PPO("MlpPolicy", venv, policy_kwargs=NET, device="cpu", seed=0)
+    rms = None
+    if a.task == "walk":
+        env = be.BipedWheelEnv(seed=11, randomize=True)
+        ex = LQRExpert(env)
+        venv = VecNormalize(DummyVecEnv([lambda: be.BipedWheelEnv(seed=0)]), norm_obs=True, norm_reward=True,
+                            clip_obs=10.0, gamma=0.99)
+        model = PPO("MlpPolicy", venv, policy_kwargs=NET, device="cpu", seed=0)
+    else:
+        import jump_env as je
+        from jump_expert import JumpExpert, WALK
+        env = je.JumpEnv(seed=11, stairs=a.stairs)
+        ex = JumpExpert(env)
+        venv = VecNormalize(DummyVecEnv([lambda: je.JumpEnv(seed=0)]), norm_obs=True, norm_reward=True,
+                            clip_obs=10.0, gamma=0.99)
+        model = PPO("MlpPolicy", venv, policy_kwargs=NET, device="cpu", seed=0)
+        mean, var, n0 = warm_start(model, WALK, env.observation_space.shape[0], ex.k_wheel)
+        rms = (mean, var)
+        with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
+            json.dump(dict(task="jump", stairs=a.stairs, a_wheel=env.a_wheel), f, indent=1)
+        print(f"暖啟動: {WALK} (觀測 {n0} → {len(mean)} 維, 輪尺度 ×{ex.k_wheel})", flush=True)
 
     O_all, A_all = [], []
-    rms = None
-    use = None
+    use = model if rms is not None else None
+    warm = rms is not None
     for it in range(a.iters):
-        beta = 1.0 if it == 0 else max(0.0, 0.5 - 0.15 * it)
+        beta = (1.0 if it == 0 else max(0.0, 0.5 - 0.15 * it)) if not warm else max(0.0, 0.7 - 0.15 * it)
         O, A, falls, eps = rollout(env, ex, use, rms if rms is not None else (0, 1), a.steps, beta, rng)
         O_all.append(O)
         A_all.append(A)
         Oc, Ac = np.concatenate(O_all), np.concatenate(A_all)
-        if it == 0:
+        if it == 0 and not warm:
             rms = (Oc.mean(0), Oc.var(0) + 1e-4)
+        elif it == 0:
+            n0 = 26                                       # 暖啟動: 前 26 維沿用走路的正規化, 新的跳躍指令欄位用資料統計
+            rms[0][n0:], rms[1][n0:] = Oc[:, n0:].mean(0), Oc[:, n0:].var(0) + 1e-4
         loss = fit(model, Oc, Ac, rms, epochs=30 if it == 0 else 15)
         use = model
         print(f"DAgger {it}: beta {beta:.2f}  資料 {len(Oc)}  跌倒 {falls}/{max(eps, 1)}  BC loss {loss:.5f}", flush=True)
 
     # 純網路策略測試 (不用專家)
+    if a.task == "jump":
+        env.jump_log_all = []
+        _orig = env.reset
+
+        def _reset(*k, **kw):
+            env.jump_log_all += getattr(env, "jump_log", [])
+            return _orig(*k, **kw)
+        env.reset = _reset
     O, A, falls, eps = rollout(env, ex, model, rms, 20000, 0.0, rng)
     print(f"BC 策略單獨執行 20000 步: 跌倒 {falls} / {eps} 回合", flush=True)
+    if a.task == "jump":
+        js = env.jump_log_all + env.jump_log
+        ok = [j for j in js if j["flew"]]
+        err = np.mean([abs(j["c_max"] - j["h_cmd"]) for j in ok]) * 100 if ok else float("nan")
+        print(f"  跳躍指令 {len(js)} 次, 有跳 {len(ok)} 次, 高度平均誤差 {err:.1f} cm", flush=True)
 
     venv.obs_rms.mean = rms[0].astype(np.float64)
     venv.obs_rms.var = rms[1].astype(np.float64)

@@ -10,10 +10,13 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 | 版本 | 資料夾 | 貢獻 | 來源 | 狀態 |
 |---|---|---|---|---|
 | **rl_v1_walk** | `runs/rl_v1_walk/` | 速度追蹤（前後 / 轉向）+ 自平衡；LQR 示範 → BC + DAgger → PPO | — | ✅ 正式 |
-| **rl_v2_jump** | `runs/rl_v2_jump/` | 指令式跳躍（3–12 cm）+ 跳上台階；峰值扭力 80 % 硬限制 + 馬達熱代理懲罰 | rl_v1_walk | 🔄 訓練中 |
+| **rl_v2_jump** | `runs/rl_v2_jump/` | 指令式跳躍（3–12 cm）+ 跳上台階；峰值扭力 80 % 硬限制 + 馬達熱代理懲罰；跳躍示範 → BC/DAgger → PPO | rl_v1_walk | 🔄 PPO 微調中（BC 已會平地跳） |
+| rl_v3_terrain（預定） | `runs/rl_v3_terrain/` | 地形課程：坡 4–20°、碎石 S/M/L、起伏、樓梯、低摩擦 | rl_v2_jump | ⏳ 程式 / 場地已備 |
+| rl_v4_dock（預定） | `runs/rl_v4_dock/` | 從停靠站架起步 | rl_v3_terrain | ⏳ 程式 / 場地已備 |
 
 | 實驗 | 內容 | 結論 |
 |---|---|---|
+| rl_v2_jump 嘗試 1、2（未上傳） | 直接 PPO 學跳躍（移植 rl_v1 + 跳躍獎勵 / 放寬懲罰 / 加大探索） | ❌ 各 1.5M 步都沒學會跳 → 改用示範 + BC |
 | exp_peak_penalty（未上傳） | 獎勵加電流峰值 / 扭力變化率懲罰 | ❌ 峰值沒降（34.5 A vs rl_v1 27.8 A），不成為版本 |
 | `exp_hard` | 強化隨機化：300 N 推、撞擊 1.5 m/s、落下、負重 +8 kg、延遲 0–10 ms、IMU 偏移、地形障礙 | ⚠️ 互有輸贏：IMU 偏移 6° → 9°、單輪凸塊 4 → 7 cm 變好；撞擊 2.75 → 2.25 m/s、側推 200 → 150 N、斜坡、速度追蹤變差 → 不成為版本 |
 
@@ -24,8 +27,14 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 | `motor_model.py` | RobStride RS04 / RS03 致動器模型：扭力-轉速限制（可設峰值使用比例）、相電流、母線電流 / 功率估算 |
 | `biped_env.py` | 走路環境：觀測、動作、獎勵、domain randomization、地形障礙、終止條件、每步電流紀錄 |
 | `jump_env.py` | 跳躍 / 台階環境（繼承走路環境，加跳躍指令、熱代理、80 % 扭力限制、台階） |
+| `jump_expert.py` | 跳躍示範控制器（rl_v1_walk + 蹲 / 閉環蹬 / 收腿），給 BC + DAgger 用 |
+| `terrain.py` | 地形場產生器：11 種地形 × 6 級難度的高度場 + 摩擦方塊 + 站架 |
+| `terrain_env.py` | 地形課程環境（繼承跳躍環境）：逐地形升降級、自動跳台階、站架起步 |
+| `terrain_eval.py` | 地形逐級評估（多控制器比較）→ 表格 + 熱圖 |
+| `pipeline.py` | 依序訓練管線：rl_v2_jump → rl_v3_terrain → rl_v4_dock，每階段自動評估 |
+| `record.py` | 錄策略軌跡 + 地形 / 台階 / 事件給 Blender 渲染 |
 | `expert.py` | LQR 示範控制器（`sim/mujoco` 的 LQR）轉成環境動作空間 |
-| `bc_pretrain.py` | 行為複製 + DAgger：用 LQR 示範初始化策略網路 |
+| `bc_pretrain.py` | 行為複製 + DAgger：`--task walk` 用 LQR 示範、`--task jump` 用跳躍示範（從 rl_v1_walk 暖啟動） |
 | `train.py` | PPO 訓練（從零、從 BC 微調、續訓、或移植到不同觀測維度的新任務） |
 | `vec_env.py` | 一個子行程跑多個環境的 VecEnv（Windows 行程間通訊延遲大，批次傳比較快） |
 | `evaluate.py` | 固定指令序列評估：速度追蹤、扭力、相電流、每腿母線電流 → 圖 + CSV + JSON + 影片（`--expert` 改跑 LQR） |
@@ -269,27 +278,133 @@ python bench.py --models lqr_real runs/rl_v1_walk/model_last.zip --names "LQR �
 
 **兩者都不行的**：台階上 ≥ 3 cm、斜坡 > 5°——輪子撞到踢面時需要很大的水平力（3 cm 台階約 0.5 倍體重），平衡控制器必須先大幅前傾才推得上去，但盲走時它只把撞擊當成「被往後推」而退開；兩者也都沒有「抬腿 / 跳」的動作。這正是 rl_v2_jump 要補的。
 
-## rl_v2_jump：指令式跳躍 + 跳上台階（訓練中）
+## rl_v2_jump：指令式跳躍 + 跳上台階（PPO 微調中）
 
 **任務**：上層（操作員，或之後的台階偵測）給「跳 h 公分」的指令，策略負責蹲 → 蹬 → 飛 → 落地站穩；仍然看不到地形。
-台階回合（30 %）：前方擺 1–4 階、高 3–10 cm、深 0.7–1.0 m，往前開，輪子前緣離踢面 0.15–0.35 m 時自動下「跳 踢面高 + 3 cm」指令（模擬台階偵測）。
+台階回合（30 %）：前方擺 1–4 階、高 3–10 cm、深 0.7–1.0 m，以 0.8–1.0 m/s 開過去；輪心「預計 0.55–0.65 s 後到達踢面」時自動下「跳 踢面高 + 3 cm」指令（模擬台階偵測，觸發距離 = 車速 × 提前時間）。
 
 **馬達使用限制**
 
 | 限制 | 做法 |
 |---|---|
 | 峰值扭力只用 80 %（RS04 96 N·m、RS03 48 N·m） | `motor_model.clip_torque(peak_frac=0.8)` 硬限制，模擬裡永遠超不過 |
-| 平常運轉在額定內（避免過熱） | 熱代理：每顆馬達扭力² 做 1 s 指數平均，RMS 超過額定就罰 −2·Σ(RMS/額定 − 1)² |
+| 平常運轉在額定內（避免過熱） | 熱代理：每顆馬達扭力² 做 **10 s** 指數平均（繞組熱時間常數數十秒，單次 0.2 s 起跳尖峰不算過熱，反覆跳 / 長時間過載才會累積），RMS 超過額定就罰 −2·Σ(RMS/額定 − 1)²；起始值 = 站立時的實測負載 |
 | 跳躍時母線電流 | 一定超過每腿 15 A 保險絲 → 不罰，但記錄峰值給分電板選型 |
 
-**物理可行性**（開環全力蹬腿，`peak_frac` 0.8）：從髖高 395 mm 蹲姿蹬到 600 mm → 輪子離地 13.7 cm；蹲到 360 mm → 15.1 cm（100 % 扭力時 18.8 / 20.8 cm）。所以跳躍指令範圍定 3–12 cm、台階 ≤ 10 cm。
+**注意：腿的熱餘裕本來就不多**——rl_v1_walk 平地站立 / 行駛時髖、膝扭力 RMS 已是 RS04 額定的 **72–85 %**（約 30 N·m，蹲在 550 mm 撐 31.7 kg），輪只有 1–5 %。硬體上若要常跳，建議加重力補償彈簧或站高一點。
 
-**注意：腿的熱餘裕本來就不多**——rl_v1_walk 平地站立 / 行駛時髖、膝扭力 RMS 已是 RS04 額定的 **72–85 %**（約 30 N·m，蹲在 550 mm 撐 31.7 kg），輪只有 1–5 %。跳躍會再往上加，所以熱代理懲罰會逼策略在不跳的時候盡量省力；硬體上若要常跳，建議加重力補償彈簧或站高一點。
+### 為什麼不能直接用 PPO 練：兩次失敗
 
-**觀測** = 走路 26 維 + [h指令 / 12 cm、跳躍窗口進度 0–1]；**從 rl_v1_walk 移植**：舊權重照抄、新輸入欄權重補 0，所以一開始行為與 rl_v1_walk 完全相同，平衡能力不用重學。
+| 嘗試 | 做法 | 結果 |
+|---|---|---|
+| 1 | 從 rl_v1_walk 移植（新觀測欄補 0）+ 跳躍獎勵 | 1.5M 步：從來沒跳起來。跳一次要 1–2 kW，功率 / 扭力懲罰（每次 ≈ −30）遠大於頂點獎（+10） |
+| 2 | 窗口內懲罰 ×0.05、頂點獎 +30、沒跳 −10、上升速度引導、腿探索 std 0.25 | 1.5M 步：仍沒學會；上升速度引導反而下降、跌倒率 0.4–0.6 |
 
-**獎勵（跳躍窗口 1.5 s 內）**：放掉髖高 / 垂直速度 / 姿勢懲罰；離地前機身上升速度 +0.5·vz（引導）；離地時 +1·min(離地高度, h)/h；結束時頂點獎 +10·exp(−((最高離地 − h)/3 cm)²)，沒跳 −3；沒指令卻跳起來 −1。
+根本原因：PPO 用白噪音探索，找不到「先蹲 0.24 s → 全力蹬 → 一離地就收腿」這種需要多步協調、中途做錯就會跌倒的動作。所以照 rl_v1_walk 的老方法：**先示範，再 BC + DAgger，最後 PPO 微調**。
+
+### 跳躍示範控制器（`jump_expert.py`）
+
+rl_v1_walk 負責平衡 / 行駛 / 落地，跳躍窗口內接管兩腿：
+
+1. **蹲** 12 步（0.24 s）：腿動作在 8 步內平滑過渡到蹲姿（太快收腿輪子會被甩離地 9 cm，但機身在往下掉，那不是跳）
+2. **蹬**：全力伸腿，直到機身上升速度 vz ≥ v_t(h)（**閉環**；開環固定步數在質量 / 增益 / 摩擦隨機化下誤差 0–16 cm）
+3. **鎖腿**：腿目標 = 當下角度，整台靠動量離地
+4. **收腿**：一離地就收到蹲姿 → 輪子相對機身再抬高，同樣高度只要一半起跳速度（省扭力）、空中停留久（上台階需要）、落地緩衝行程長；機身開始下降時放開
+5. 交回 rl_v1_walk 伸腿落地、站穩
+
+起跳速度 → 跳高（收腿版，80 % 扭力、隨機化、6 個種子平均，標準差 1–2 cm；蹬腿每步 20 ms、vz 一步約 +0.23 m/s 所以有量化）：
+
+| v_t (m/s) | 0.9 | 1.0 | 1.1 | 1.2 | 1.3 | 1.4 |
+|---|---|---|---|---|---|---|
+| 輪底離地 (cm) | 2.5 | 3.4 | 5.5 | 7.4 | 8.6 | 12 |
+
+（不收腿要 v_t 2.0 m/s 才 13 cm）。示範用模擬器裡的真實 vz（特權資訊）；學生網路只看 IMU + 馬達回授，要自己從觀測推出何時停蹬。
+
+**「跳起來」的判定**：輪子離地 > 2 cm **且離地瞬間機身上升速度 > 0.3 m/s**。舊判定「機身高於下指令時的高度」會把從蹲姿起跳的真跳躍排除；只看輪子離地則會把快速收腿 / 下蹲（機身往下掉）算成跳。
+
+### BC + DAgger 結果
+
+學生網路從 rl_v1_walk 權重暖啟動（觀測 26 → 28 維、輪動作尺度 12 → 24 rad/s 換算），DAgger 8 輪 × 5 萬步（台階回合 20 %）：
+
+| 平地（每 2–4 s 隨機跳 3–12 cm），各 15 回合 × 20 s | 跌倒 | 有跳 / 指令 | 高度誤差 |
+|---|---|---|---|
+| 示範控制器 | 1 / 15 | 61 / 64 | 1.4 cm |
+| **BC 學生網路** | **0 / 15** | **63 / 64** | **2.3 cm** |
+
+| 台階 3–10 cm | 跌倒 |
+|---|---|
+| 示範控制器 | 13 / 15 |
+| BC 學生網路 | 13 / 15 |
+
+平地跳躍 BC 就學會了（純 PPO 兩次都學不會）；**上台階示範本身就不行**（輪子落在台階邊緣、被踢面往後推，rl_v1 的落地不會往前壓上去）——這部分交給 PPO 微調：
 
 ```bash
-python train.py --name rl_v2_jump --task jump --stairs 0.3 --resume runs/rl_v1_walk/model_last.zip --a-wheel 24 --leg-std 0.25 --steps 20e6
+python bc_pretrain.py --task jump --name rl_v2_jump --iters 8 --steps 50000 --stairs 0.2
+python train.py --task jump --name rl_v2_jump --init runs/rl_v2_jump/model_bc.zip --stairs 0.3 --steps 2e7 --envs 32 --workers 8
+python jump_expert.py          # 示範控制器自我測試 (平地 / 台階)
 ```
+
+**獎勵（跳躍窗口 1.5 s 內）**：放掉髖高 / 垂直速度 / 姿勢懲罰，追蹤 ×0.3，功率 / 扭力 / 扭力變化率 / 動作變化率 ×0.05；離地前機身「最高上升速度」創新高給 3×增量（引導，總和有上限）；離地時 +min(離地, h)/h；落地 0.1 s 後結算頂點獎 +30·exp(−((最高離地 − h)/3 cm)²)，沒跳 −10；沒指令卻跳 −1。
+
+## 地形訓練場（`terrain.py` / `terrain_env.py`）
+
+一張 48 × 88 m 的高度場（3 cm 解析度）：**每一列一種地形、每一欄一個難度**，機器人從格子中心 1.5 m 平台出生往外走。
+
+| 地形 | 難度 0 → 5 |
+|---|---|
+| 平地 | 0（最高級 ±1 cm 起伏） |
+| 上坡（環形山脊：先上後下）/ 下坡 | 4° → 20° |
+| 小 / 中 / 大碎石 | Ø 5–8 / 10–16 / 20–35 cm；高 0.5→2.5 / 1→5 / 2→10 cm |
+| 不規則起伏（波長 1 m） | 振幅 2 → 12 cm |
+| 上樓梯（環形）/ 下樓梯 | 級高 2 → 10 cm，級深 0.6 m |
+| 低摩擦棋盤（1.25 m 方格，與 μ 1.0 交錯 → 單輪打滑） | μ 0.8 → 0.1 |
+| 停靠站架 | 從坐在站架上（髖高 404 mm）起步 → 站起 → 開走 |
+
+- **課程**：每種地形各自一個等級；回合沒跌倒且走了 > 2 m 就升一級，跌倒降一級
+- **自動跳台階**：前方（車速 × 0.55–0.65 s 處）地面升高 > 2.5 cm 就下跳躍指令（模擬台階偵測器），高度 = 升高量 + 3 cm
+- **站架起步**：原地坐 1.5–4 s 後才給前進指令；站起過程每步給「機身離開座板」的進度獎勵
+- 盲策略不變：觀測仍是 28 維（與 rl_v2_jump 相同），地形只是擾動
+
+## 依序訓練（`pipeline.py`）
+
+```bash
+python pipeline.py                 # 列出階段與狀態
+python pipeline.py --run           # 從第一個沒完成的階段一路跑下去 (每階段練完自動評估)
+python pipeline.py --run --from rl_v3_terrain
+```
+
+| 階段 | 內容 | 來源 | 步數 |
+|---|---|---|---|
+| rl_v2_jump | 跳躍 3–12 cm + 台階 | rl_v1_walk → 示範 BC/DAgger → PPO | 2000 萬 |
+| rl_v3_terrain | 全部地形課程 + 自動跳台階 | rl_v2_jump | 3000 萬 |
+| rl_v4_dock | 從停靠站架起步 + 地形維持 | rl_v3_terrain | 1000 萬 |
+
+階段名稱是暫定的：練完若評估沒有比上一版好，改名為 `exp_*`，不佔版本號。
+
+## 比較評估
+
+| 工具 | 內容 | 輸出 |
+|---|---|---|
+| `terrain_eval.py` | 每種地形逐級測（每級 3 次、2 次成功才過：8 s 內走 ≥ 2.5 m 沒跌倒）；站架起步測站起時間 + 峰值扭力 | `runs/terrain_eval/<tag>/` table.md、heatmap.png、results.json |
+| `bench.py` | 15 種推擾 / 撞擊 / 負重 / 延遲 / 台階 / 斜坡 / IMU 偏移，逐級加大，每級 5 次 | `runs/bench/<tag>/` |
+
+```bash
+python terrain_eval.py --models lqr_real runs/rl_v1_walk/model_last.zip runs/rl_v2_jump/model_last.zip --names "LQR 實機" "RL v1" "RL v2 跳躍" --tag v2
+```
+
+## Blender 渲染（`record.py` → `sim/blender/render_sim.py`）
+
+`record.py` 跑一段策略，存軌跡 + 跳躍事件時刻 + 附近地形裁切 / 台階 / 站架 → `sim/mujoco/log/<name>.npz/.json`；
+Blender 腳本的 `rl_*` 鏡頭讀這些 log 建場景（碎石 Voronoi 材質、混凝土、冰面 / 濕磁磚 / 橡膠墊依 μ、站架 STL），多重曝光呈現動作過程。
+
+```bash
+python record.py --ctrl runs/rl_v2_jump/model_last.zip --scene jump --vx 0.5 --heights 0.04 0.08 0.12 --name rl_jump
+python record.py --ctrl runs/rl_v2_jump/model_last.zip --scene stairs --seed 5 --name rl_stairs
+python record.py --ctrl runs/rl_v3_terrain/model_last.zip --scene terrain --row gravel_m --level 3 --name rl_gravel
+python record.py --ctrl runs/rl_v3_terrain/model_last.zip --scene terrain --row slope_up --level 3 --name rl_slope
+python record.py --ctrl runs/rl_v3_terrain/model_last.zip --scene terrain --row friction --level 4 --name rl_friction
+python record.py --ctrl runs/rl_v4_dock/model_last.zip --scene dock --name rl_dock
+"C:/Program Files/Blender Foundation/Blender 4.4/blender.exe" -b --factory-startup -P ../blender/render_sim.py -- --only rl_jump_sequence,rl_gravel
+```
+
+鏡頭時間可寫事件名稱（`"apex2"` = 第 3 次跳躍頂點），鏡頭位置跟著機器人朝向；缺 log 的鏡頭自動略過。加 `--preview` 先出半解析度低取樣草圖。

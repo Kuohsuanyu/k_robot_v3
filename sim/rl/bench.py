@@ -53,7 +53,10 @@ class RLCtrl:
         self.env = env
 
     def act(self, obs):
-        o = np.clip((obs - self.mean) / np.sqrt(self.var + self.eps), -self.clip, self.clip)
+        n = self.mean.shape[0]                 # 走路模型 26 維; 跳躍 / 地形模型 28 維 (多的是跳躍指令)
+        if obs.shape[0] < n:
+            obs = np.concatenate([obs, np.zeros(n - obs.shape[0], np.float32)])
+        o = np.clip((obs[:n] - self.mean) / np.sqrt(self.var + self.eps), -self.clip, self.clip)
         a, _ = self.model.predict(o.astype(np.float32), deterministic=True)
         return a
 

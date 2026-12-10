@@ -30,7 +30,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def make_env(rank, seed, cfg):
     def _f():
         c = dict(cfg)
-        if c.pop("task", "walk") == "jump":
+        task = c.pop("task", "walk")
+        if task == "terrain":
+            from terrain_env import TerrainEnv
+            return TerrainEnv(seed=seed + rank, terrain_seed=seed + rank, **c)
+        if task == "jump":
             from jump_env import JumpEnv
             c.pop("terrain", None), c.pop("hard", None)
             return JumpEnv(seed=seed + rank, **c)
@@ -131,6 +135,10 @@ class LogCB(BaseCallback):
                    fall_rate=np.mean([float(e["fell"]) for e in self.ep]),
                    i_leg_mean=np.mean([e["i_leg_mean"].mean() for e in self.ep]),
                    i_leg_peak=np.max([e["i_leg_peak"].max() for e in self.ep]))
+        if "levels" in self.ep[-1]:
+            lv = self.ep[-1]["levels"]
+            row["terrain_level"] = float(np.mean(list(lv.values())))
+            self.levels = lv
         if "jumps" in self.ep[0]:
             je = [e["jump_err"] for e in self.ep if e["jumps"] and not np.isnan(e["jump_err"])]
             row["jumps_per_ep"] = np.mean([e["jumps"] for e in self.ep])
@@ -147,7 +155,8 @@ class LogCB(BaseCallback):
               f"vx {row.get('r_track_vx', 0):.2f}/2  wz {row.get('r_track_wz', 0):.2f}/1  "
               f"I_leg 平均 {row['i_leg_mean']:.2f} A 峰值 {row['i_leg_peak']:.1f} A"
               + (f"  跳 {row['jumps_per_ep']:.1f}/回合 誤差 {row['jump_err_cm']:.1f} cm 頂點獎 {row.get('r_jump_apex', 0):.3f}"
-                 if "jumps_per_ep" in row else ""), flush=True)
+                 if "jumps_per_ep" in row else "")
+              + (f"  地形等級 平均 {row['terrain_level']:.2f}" if "terrain_level" in row else ""), flush=True)
         self.ep, self.rsum, self.nstep = [], {}, 0
 
 
@@ -165,7 +174,10 @@ def main():
     ap.add_argument("--terrain", action="store_true", help="隨機障礙物 (凸塊 / 台階 / 斜坡)")
     ap.add_argument("--hard", action="store_true", help="強化隨機化: 大推擾、落下、負重、延遲、IMU 偏移")
     ap.add_argument("--a-wheel", type=float, default=None, help="輪動作尺度 rad/s (預設沿用來源模型)")
-    ap.add_argument("--task", default="walk", choices=["walk", "jump"])
+    ap.add_argument("--task", default="walk", choices=["walk", "jump", "terrain"])
+    ap.add_argument("--dock", type=float, default=0.0, help="地形任務: 從站架起步的回合比例")
+    ap.add_argument("--jump-rate", type=float, default=0.3, help="地形任務: 隨機跳躍指令頻率 (1 = 每 2–4 s 一次)")
+    ap.add_argument("--rows", default=None, help="地形任務: 只用這些地形 (逗號分隔, terrain.ROWS)")
     ap.add_argument("--stairs", type=float, default=0.0, help="跳躍任務: 擺台階的回合比例")
     ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
     a = ap.parse_args()
@@ -180,6 +192,9 @@ def main():
     cfg = dict(terrain=a.terrain, hard=a.hard, a_wheel=a_wheel)
     if a.task == "jump":
         cfg = dict(task="jump", stairs=a.stairs, a_wheel=a_wheel)
+    elif a.task == "terrain":
+        cfg = dict(task="terrain", p_dock=a.dock, jump_rate=a.jump_rate, a_wheel=a_wheel,
+                   rows=a.rows.split(",") if a.rows else None)
     with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1)
     print("環境設定", cfg, flush=True)

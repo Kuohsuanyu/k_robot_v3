@@ -30,7 +30,7 @@ class LQRExpert:
     def reset(self):
         self.leg_i = np.zeros(4)
 
-    def act(self):
+    def act(self, obs=None):
         env = self.env
         m, d = env.m, env.d
         phi, xd, phid, yaw, yawd = self.state_fn(m, d)

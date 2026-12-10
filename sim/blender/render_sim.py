@@ -4,6 +4,13 @@
     "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe" -b --factory-startup -P render_sim.py -- [--preview] [--only name1,name2]
 
 鏡頭清單在 SHOTS; 每個鏡頭可放多個時間點的機器人 (多重曝光: 前面幾個半透明 = 移動軌跡, 最後一個不透明)。
+
+RL 鏡頭 (scene="rl"): 軌跡由 sim/rl/record.py 錄製 (地形裁切 / 台階 / 站架 / 跳躍事件都在 log 的 meta 裡)。
+  - 時間可寫數字 (s) 或事件名稱: "apex0" = 第 0 次跳躍頂點, "t0_1" = 第 1 次跳躍下指令, "land2" = 第 2 次落地;
+    也可寫 ("apex1", -0.15) = 事件時間 + 偏移
+  - cam_rel=(前, 左, 上, 看點高, 焦距) 以 anchor 時刻的機器人位置 / 朝向為基準 (機器人轉向也不用重調鏡頭)
+  - log 不存在的鏡頭自動略過 (先訓練、錄製, 再渲染)
+錄製指令見 sim/rl/README.md「Blender 渲染」。
 """
 import json
 import math
@@ -52,6 +59,33 @@ SHOTS = [
          cam=((1.85, -2.05, 1.35), (0.0, 0.0, 0.66), 36), res=(1600, 1500)),
     dict(name="terrain_bump_closeup", scene="terrain", robots=[("terrain_run", 8.85, 1.0)],
          cam=((3.2, -1.5, 0.5), (3.8, 0.0, 0.32), 40), res=(1600, 1200)),
+    # ---------------- RL (sim/rl/record.py 錄製) ----------------
+    # 跳躍: 蹲 → 蹬 → 頂點 (收腿) → 落地, 側面多重曝光
+    dict(name="rl_jump_sequence", scene="rl", anchor=("rl_jump", "apex2"),
+         robots=[("rl_jump", ("t0_2", -0.30), 0.30), ("rl_jump", ("t0_2", 0.22), 0.45),
+                 ("rl_jump", ("land2", 0.60), 0.55), ("rl_jump", "apex2", 1.0)],
+         cam_rel=(0.4, -3.6, 0.6, 0.5, 38), res=(1800, 1100)),
+    dict(name="rl_jump_apex_closeup", scene="rl", anchor=("rl_jump", "apex2"), robots=[("rl_jump", "apex2", 1.0)],
+         cam_rel=(1.2, -1.9, 0.25, 0.5, 45), res=(1600, 1200)),
+    # 上台階
+    dict(name="rl_stairs_sequence", scene="rl", anchor=("rl_stairs", "apex1"),
+         robots=[("rl_stairs", ("t0_0", 0.0), 0.3), ("rl_stairs", "apex0", 0.45), ("rl_stairs", ("land0", 0.4), 0.55),
+                 ("rl_stairs", "apex1", 1.0)],
+         cam_rel=(0.0, -3.6, 1.1, 0.5, 30), res=(1800, 1000)),
+    # 碎石 / 斜坡 / 低摩擦: 跟拍
+    dict(name="rl_gravel", scene="rl", anchor=("rl_gravel", 6.0),
+         robots=[("rl_gravel", 3.0, 0.35), ("rl_gravel", 4.5, 0.55), ("rl_gravel", 6.0, 1.0)],
+         cam_rel=(1.6, -2.4, 0.9, 0.35, 32), res=(1800, 1100)),
+    dict(name="rl_slope", scene="rl", anchor=("rl_slope", 6.0),
+         robots=[("rl_slope", 2.5, 0.35), ("rl_slope", 4.2, 0.55), ("rl_slope", 6.0, 1.0)],
+         cam_rel=(0.5, -4.0, 1.2, 0.3, 30), res=(1800, 1000)),
+    dict(name="rl_low_friction", scene="rl", anchor=("rl_friction", 5.0),
+         robots=[("rl_friction", 3.0, 0.4), ("rl_friction", 5.0, 1.0)],
+         cam_rel=(1.8, -2.6, 1.3, 0.3, 32), res=(1800, 1100)),
+    # 從停靠站架起步
+    dict(name="rl_dock_start", scene="rl", anchor=("rl_dock", 4.0),
+         robots=[("rl_dock", 0.5, 0.35), ("rl_dock", 2.5, 0.55), ("rl_dock", 4.0, 1.0)],
+         cam_rel=(0.6, -3.4, 1.3, 0.4, 30), res=(1800, 1000)),
 ]
 
 # ------------------------------------------------------------------ 材質
@@ -66,6 +100,58 @@ def principled(name, base, metallic=0.0, rough=0.5, coat=0.0, aniso=0.0, emissio
         b.inputs["Coat Weight"].default_value = coat
     if aniso:
         b.inputs["Anisotropic"].default_value = aniso
+    return m
+
+
+def noisy(name, c0, c1, rough, scale=10.0):
+    """細微雜訊色差的漫射材質 (混凝土 / 橡膠墊)"""
+    m = principled(name, srgb(c0), 0.0, rough)
+    nt = m.node_tree
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = scale
+    nz.inputs["Detail"].default_value = 10.0
+    cr = nt.nodes.new("ShaderNodeValToRGB")
+    cr.color_ramp.elements[0].color = (*srgb(c0), 1)
+    cr.color_ramp.elements[1].color = (*srgb(c1), 1)
+    nt.links.new(nz.outputs["Fac"], cr.inputs["Fac"])
+    nt.links.new(cr.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def gravel_mat():
+    """碎石: Voronoi 分格 → 每顆石頭不同灰褐色 + 邊緣暗 (幾何起伏來自高度場)"""
+    m = principled("gravel", srgb("#7d7468"), 0.0, 0.9)
+    nt = m.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.inputs["Scale"].default_value = 22.0
+    nt.links.new(tc.outputs["Object"], vo.inputs["Vector"])
+    cr = nt.nodes.new("ShaderNodeValToRGB")
+    els = cr.color_ramp.elements
+    els[0].color = (*srgb("#5d554c"), 1)
+    els[1].color = (*srgb("#a39a8c"), 1)
+    mid = els.new(0.5)
+    mid.color = (*srgb("#7f786f"), 1)
+    nt.links.new(vo.outputs["Color"], cr.inputs["Fac"])
+    vo2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo2.feature = "DISTANCE_TO_EDGE"
+    vo2.inputs["Scale"].default_value = 22.0
+    nt.links.new(tc.outputs["Object"], vo2.inputs["Vector"])
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Max"].default_value = 0.08
+    edge.inputs["To Min"].default_value = 0.55
+    nt.links.new(vo2.outputs["Distance"], edge.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    nt.links.new(cr.outputs["Color"], mul.inputs["A"])
+    nt.links.new(edge.outputs["Result"], mul.inputs["B"])
+    nt.links.new(mul.outputs["Result"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    nt.links.new(vo2.outputs["Distance"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
     return m
 
 
@@ -99,6 +185,12 @@ def build_materials():
     MATS["ramp"] = principled("ramp", srgb("#77746f"), 0.0, 0.88)
     MATS["bump"] = principled("bump", srgb("#f2b705"), 0.0, 0.55)
     MATS["step"] = principled("step", srgb("#5d6167"), 0.0, 0.8)
+    # RL 地形
+    MATS["concrete"] = noisy("concrete", "#8b8d8f", "#a3a5a6", 0.85, scale=9.0)
+    MATS["gravel"] = gravel_mat()
+    MATS["ice"] = principled("ice", srgb("#cfe6f2"), 0.0, 0.04, coat=1.0)
+    MATS["tile_wet"] = principled("tile_wet", srgb("#6f8796"), 0.0, 0.12, coat=0.6)
+    MATS["mat_rubber"] = noisy("mat_rubber", "#2b2d2f", "#35383b", 0.9, scale=40.0)
     # 地板: 淺灰環氧地坪 + 細微雜訊
     fl = principled("floor", srgb("#8e9399"), 0.0, 0.38)
     nt = fl.node_tree
@@ -275,6 +367,7 @@ def import_stl(path, mat, coll):
 
 
 def build_dock(coll):
+    obs = []
     for fn in sorted(os.listdir(DOCK_STL)):
         if not fn.endswith(".stl"):
             continue
@@ -284,7 +377,8 @@ def build_dock(coll):
             mk = "dock_black"
         else:
             mk = "dock_alu"
-        import_stl(os.path.join(DOCK_STL, fn), MATS[mk], coll)
+        obs.append(import_stl(os.path.join(DOCK_STL, fn), MATS[mk], coll))
+    return obs
 
 
 def box(name, center, half, euler, mat, coll):
@@ -335,6 +429,66 @@ def build_terrain(coll, meta):
         p.use_smooth = True
     xs = T["x_step"]
     box("step", (xs + 0.3, 0, 0.01), (0.3, 0.75, 0.01), (0, 0, 0), MATS["step"], coll)
+
+
+ROW_MAT = {"gravel_s": "gravel", "gravel_m": "gravel", "gravel_l": "gravel", "rough": "gravel"}
+
+
+def resolve_t(logname, t):
+    """數字 → 秒; "apex1" / "t0_1" / "land1" → 第 1 次跳躍的事件時刻; (名稱, 偏移) → 事件 + 偏移"""
+    off = 0.0
+    if isinstance(t, (tuple, list)):
+        t, off = t
+    if isinstance(t, (int, float)):
+        return float(t) + off
+    ev = [e for e in load_log(logname)[3]["meta"].get("events", []) if e.get("t_apex") is not None]
+    key, k = t.rsplit("_", 1) if "_" in t else (t[:-1], t[-1])
+    e = ev[int(k)]
+    return float({"apex": e["t_apex"], "t0": e["t0"], "land": e["t_land"] or e["t_apex"]}[key]) + off
+
+
+def base_pose(logname, t):
+    T, P, Q, meta = load_log(logname)
+    i = int(np.argmin(np.abs(T - t)))
+    q = Quaternion(Q[i, 0])
+    fwd = q @ Vector((1, 0, 0))
+    yaw = math.atan2(fwd.y, fwd.x)
+    return Vector(P[i, 0]), yaw
+
+
+def build_rl_scene(coll, logname):
+    meta = load_log(logname)[3]["meta"]
+    tm = meta.get("terrain")
+    if tm:
+        z = np.load(os.path.join(LOG, tm["file"]))
+        H, x0, y0, r, rows = z["H"], float(z["x0"]), float(z["y0"]), float(z["res"]), z["rows"]
+        ny, nx = H.shape
+        xs, ys = x0 + r * np.arange(nx), y0 + r * np.arange(ny)
+        X, Y = np.meshgrid(xs, ys)
+        verts = np.stack([X.ravel(), Y.ravel(), H.ravel()], 1)
+        idx = np.arange(ny * nx).reshape(ny, nx)
+        faces = np.stack([idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()], 1)
+        me = bpy.data.meshes.new("terrain")
+        me.from_pydata(verts.tolist(), [], faces.tolist())
+        names = sorted({ROW_MAT.get(str(rw), "concrete") for rw in rows})
+        for n in names:
+            me.materials.append(MATS[n])
+        fr = np.repeat(np.array([names.index(ROW_MAT.get(str(rw), "concrete")) for rw in rows[:-1]]), nx - 1)
+        me.polygons.foreach_set("material_index", fr.astype(np.int32))
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+        ob = bpy.data.objects.new("terrain", me)
+        coll.objects.link(ob)
+        for k, (cx, cy, hx, hy, mu) in enumerate(tm.get("boxes", [])):
+            mk = "ice" if mu < 0.25 else "tile_wet" if mu < 0.6 else "mat_rubber"
+            box(f"fric{k}", (cx, cy, -0.01), (hx - 0.003, hy - 0.003, 0.01), (0, 0, 0), MATS[mk], coll)
+        for (dx, dy) in tm.get("docks", []):
+            for ob in build_dock(coll):
+                ob.location.x += dx
+                ob.location.y += dy
+    for k, f in enumerate(meta.get("obstacles", [])):
+        if f["kind"] == "plat":
+            box(f"stair{k}", (f["x"], f["y"], f["val"] / 2), (f["hx"], f["hx"], f["val"] / 2), (0, 0, f["yaw"]),
+                MATS["step"], coll)
 
 
 def setup_world(res, samples):
@@ -403,21 +557,31 @@ def render_shot(shot, npz):
     coll = bpy.context.scene.collection
     setup_world(shot["res"], 24 if PREVIEW else 96)
     # 地板
-    bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, -0.004 if shot["scene"] == "rl" else 0.0))   # rl: 避免與高度場 z=0 共面
     fl = bpy.context.active_object
     fl.data.materials.append(MATS["floor"])
     if shot["scene"] == "dock":
         build_dock(coll)
     elif shot["scene"] == "studio":
         pass
+    elif shot["scene"] == "rl":
+        build_rl_scene(coll, shot["robots"][0][0])
     else:
         _, _, _, meta = load_log("terrain_run")
         build_terrain(coll, meta)
     xs = []
     for (lg, t, a) in shot["robots"]:
-        xs.append(add_robot(npz, lg, t, a, coll, None, explode=shot.get("explode", False)))
-    add_lights(coll, Vector(shot["cam"][1]))
-    add_camera(coll, *shot["cam"])
+        xs.append(add_robot(npz, lg, resolve_t(lg, t), a, coll, None, explode=shot.get("explode", False)))
+    cam = shot.get("cam")
+    if "cam_rel" in shot:
+        lg, ta = shot["anchor"]
+        p, yaw = base_pose(lg, resolve_t(lg, ta))
+        f_, l_, u_, look_h, lens = shot["cam_rel"]
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        gz = p.z - 0.55                                   # 參考地面高 ≈ 機身高 − 0.55 m (站姿)
+        cam = ((p.x + c * f_ - s_ * l_, p.y + s_ * f_ + c * l_, gz + u_), (p.x, p.y, gz + look_h), lens)
+    add_lights(coll, Vector(cam[1]))
+    add_camera(coll, *cam)
     path = os.path.join(OUT, shot["name"] + ("_preview" if PREVIEW else "") + ".png")
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -430,7 +594,14 @@ def main():
     for s in SHOTS:
         if ONLY and s["name"] not in ONLY:
             continue
-        render_shot(s, npz)
+        missing = [lg for lg, _, _ in s["robots"] if not os.path.exists(os.path.join(LOG, lg + ".npz"))]
+        if missing:
+            print("SKIP", s["name"], "(缺 log:", ", ".join(sorted(set(missing))) + "; 用 sim/rl/record.py 錄製)", flush=True)
+            continue
+        try:
+            render_shot(s, npz)
+        except (IndexError, KeyError) as e:
+            print("SKIP", s["name"], "(事件不存在:", e, ")", flush=True)
 
 
 main()
