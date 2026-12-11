@@ -167,6 +167,8 @@ def chain_done():
     if not os.path.exists(p):
         return False
     t = open(p, encoding="utf-8", errors="ignore").read()[-3000:]
+    if os.path.exists(os.path.join(RL, "runs", "chain_pending")):      # 還有排隊 / 進行中的串接 (jump_stages --after-log)
+        return False
     return ("全部階段完成" in t) or ("→ 停止" in t) or ("失敗:" in t)
 
 
