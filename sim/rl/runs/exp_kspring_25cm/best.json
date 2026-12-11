@@ -1,0 +1,11 @@
+{
+ "steps": 5816320,
+ "feasible": true,
+ "excess": 0.0,
+ "ema": {
+  "fall_rate": 0.0,
+  "jump_err_cm": 2.5164,
+  "wheel_over_rate": 0.0081,
+  "coupler_over_rate": 0.0
+ }
+}
