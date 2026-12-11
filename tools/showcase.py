@@ -4,7 +4,7 @@
     python tools/showcase.py --push          # 產生 + 只 commit 展示檔與 README + push origin main
     python tools/showcase.py --watch         # 每 5 分鐘檢查, 有新影片 / 新評估就更新並推; 串接結束後再推最後一次就退出
 
-只動 docs/showcase/ 與 README.md 的 <!-- SHOWCASE:START --> ... <!-- SHOWCASE:END --> 區塊, 其他未提交的改動不會被帶進 commit。
+只提交 docs/showcase/、README.md 的 SHOWCASE 區塊、評估報告 (runs/capacity) 與「練完且評估過」的階段模型; 其他未提交的改動不會被帶進 commit。
 """
 import argparse
 import datetime
@@ -143,9 +143,12 @@ def git(*a, check=True):
 
 def push():
     paths = ["README.md", "docs/showcase", "tools/showcase.py"]
-    for p in ("sim/rl/runs/capacity/承受能力評估.md",):          # README 連到的評估文件
-        if os.path.exists(os.path.join(ROOT, p)):
-            paths.append(p)
+    paths += [os.path.relpath(p, ROOT).replace("\\", "/") for p in            # 評估報告 (承受能力 / 各階段 / 總表)
+              glob.glob(os.path.join(RL, "runs", "capacity", "*.md")) + glob.glob(os.path.join(RL, "runs", "capacity", "*.json"))]
+    for r in glob.glob(os.path.join(RL, "runs", "exp_jump_*cm")):              # 練完且評估過的階段: 模型 + 設定 + 曲線
+        if os.path.exists(os.path.join(RL, "runs", "capacity", os.path.basename(r) + ".json")):
+            paths += [os.path.relpath(os.path.join(r, n), ROOT).replace("\\", "/") for n in
+                      ("model_last.zip", "vecnorm.pkl", "env_cfg.json", "progress.csv") if os.path.exists(os.path.join(r, n))]
     git("add", "--", *paths)
     if not git("diff", "--cached", "--quiet", "--", *paths, check=False).returncode:
         log("沒有變更, 不推")

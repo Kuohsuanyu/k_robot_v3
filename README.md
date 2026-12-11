@@ -21,13 +21,13 @@
 
 ## 最新進度: 原地跳逐級加高 (自動更新)
 
-> 最後更新 2026-12-11 15:01 · 每個階段練完自動評估, 過載 (每輪 20 ms > 1000 N / 連桿 > 3400 N / 撞限位 / 跌倒) 就停 · 腿扭力硬上限 = 實機驅動器扭力限制 · 15 cm 起連桿軸承 GE 10 C
+> 最後更新 2026-12-11 15:04 · 每個階段練完自動評估, 過載 (每輪 20 ms > 1000 N / 連桿 > 3400 N / 撞限位 / 跌倒) 就停 · 腿扭力硬上限 = 實機驅動器扭力限制 · 15 cm 起連桿軸承 GE 10 C
 
 **目前不過載的最高: 原地跳 11.3 cm** (階段 10 cm, 腿扭力上限 65 N·m)
 
 | 3 cm 階段 — 完成 | 5 cm 階段 — 完成 | 10 cm 階段 — 完成 |
 |---|---|---|
-| [![3cm](docs/showcase/exp_jump_3cm.gif)](docs/showcase/exp_jump_3cm.mp4)<br>目標→頂點 cm: 2→5.0, 3→6.4, 4→6.6 | [![5cm](docs/showcase/exp_jump_5cm.gif)](docs/showcase/exp_jump_5cm.mp4)<br>目標→頂點 cm: 5→6.1, 5→5.3, 5→5.4 | [![10cm](docs/showcase/exp_jump_10cm.gif)](docs/showcase/exp_jump_10cm.mp4)<br>目標→頂點 cm: 10→11.1, 10→10.6, 10→10.6 |
+| [![3cm](docs/showcase/exp_jump_3cm.gif)](docs/showcase/exp_jump_3cm.mp4)<br>目標→頂點 cm: 3→5.3, 3→6.1, 3→6.0 | [![5cm](docs/showcase/exp_jump_5cm.gif)](docs/showcase/exp_jump_5cm.mp4)<br>目標→頂點 cm: 5→6.1, 5→5.3, 5→5.4 | [![10cm](docs/showcase/exp_jump_10cm.gif)](docs/showcase/exp_jump_10cm.mp4)<br>目標→頂點 cm: 10→11.1, 10→10.6, 10→10.6 |
 
 | 15 cm 階段 — 訓練中 (17.0M 步) |
 |---|
