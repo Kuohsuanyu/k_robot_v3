@@ -21,7 +21,7 @@
 
 ## 最新進度: 原地跳逐級加高 (自動更新)
 
-> 最後更新 2026-12-11 16:15 · 每個階段練完自動評估, 過載 (每輪 20 ms > 1000 N / 連桿 > 3400 N / 撞限位 / 跌倒) 就停 · 腿扭力硬上限 = 實機驅動器扭力限制 · 15 cm 起連桿軸承 GE 10 C
+> 最後更新 2026-12-11 16:20 · 每個階段練完自動評估, 過載 (每輪 20 ms > 1000 N / 連桿 > 3400 N / 撞限位 / 跌倒) 就停 · 腿扭力硬上限 = 實機驅動器扭力限制 · 15 cm 起連桿軸承 GE 10 C
 
 **目前不過載的最高: 原地跳 15.9 cm** (階段 15 cm, 腿扭力上限 75 N·m)
 
@@ -29,9 +29,9 @@
 |---|---|---|
 | [![3cm](docs/showcase/exp_jump_3cm.gif)](docs/showcase/exp_jump_3cm.mp4)<br>目標→頂點 cm: 3→5.3, 3→6.1, 3→6.0 | [![5cm](docs/showcase/exp_jump_5cm.gif)](docs/showcase/exp_jump_5cm.mp4)<br>目標→頂點 cm: 5→6.1, 5→5.3, 5→5.4 | [![10cm](docs/showcase/exp_jump_10cm.gif)](docs/showcase/exp_jump_10cm.mp4)<br>目標→頂點 cm: 10→11.1, 10→10.6, 10→10.6 |
 
-| 15 cm 階段 — 完成 | 20 cm 階段 — 訓練中 (23.1M 步) |
-|---|---|
-| [![15cm](docs/showcase/exp_jump_15cm.gif)](docs/showcase/exp_jump_15cm.mp4)<br>目標→頂點 cm: 15→16.1, 15→14.3, 15→7.6 | [![20cm](docs/showcase/exp_jump_20cm.gif)](docs/showcase/exp_jump_20cm.mp4)<br>目標→頂點 cm: 20→16.8, 20→18.1, 20→17.6 |
+| 15 cm 階段 — 完成 | 20 cm 階段 — 完成 | 25 cm 階段 — 訓練中 (起點) |
+|---|---|---|
+| [![15cm](docs/showcase/exp_jump_15cm.gif)](docs/showcase/exp_jump_15cm.mp4)<br>目標→頂點 cm: 15→16.1, 15→14.3, 15→7.6 | [![20cm](docs/showcase/exp_jump_20cm.gif)](docs/showcase/exp_jump_20cm.mp4)<br>目標→頂點 cm: 20→17.1, 20→18.4, 20→16.9 | [![25cm](docs/showcase/exp_jump_25cm.gif)](docs/showcase/exp_jump_25cm.mp4)<br>目標→頂點 cm: 25→19.2, 25→19.0, 25→16.8 |
 
 | 階段 | 腿扭力上限 | 連桿軸承 | 各目標 → 實際頂點 (cm) | 最高 | 落地單輪力 20 ms | 連桿力 | 每腿電流 | 判定 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,8 +39,8 @@
 | 5 cm | 60 N·m | HK1012 | 3→4.0, 5→5.8, 6→6.3 | **6.3** | 638 N | 1593 N | 16 A | ✓ 未過載 |
 | 10 cm | 65 N·m | HK1012 | 3→3.8, 5→5.6, 8→9.5, 10→11.3 | **11.3** | 972 N | 1687 N | 30 A | ✓ 未過載 |
 | 15 cm | 75 N·m | GE10C | 5→6.2, 10→11.5, 12→13.5, 15→15.9 | **15.9** | 806 N | 2048 N | 37 A | ✓ 未過載 |
-| 20 cm | 90 N·m | GE10C | 影片: 20→16.8, 20→18.1, 20→17.6 | | | | | 訓練中 (23.1M 步) |
-| 25 cm | 96 N·m | GE10C | 尚未開始 | | | | | |
+| 20 cm | 90 N·m | GE10C | 5→6.3, 10→11.8, 15→17.4, 20→15.3 | **15.3** | 836 N | 2169 N | 48 A | ✓ 未過載 |
+| 25 cm | 96 N·m | GE10C | 影片: 25→19.2, 25→19.0, 25→16.8 | | | | | 訓練中 (起點) |
 
 GIF 點下去是高畫質 mp4。詳細: [承受能力評估](sim/rl/runs/capacity/承受能力評估.md) · 產生程式: [tools/showcase.py](tools/showcase.py)
 
