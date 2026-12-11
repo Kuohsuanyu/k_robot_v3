@@ -79,7 +79,7 @@ STEPS = [
          "--tag", "lqr_vs_rl_v1"]],
      "bench/lqr_vs_rl_v1"),
     ("torque", "原地跳扭力確認 (決定各階段扭力上限)", lambda: [["jump_torque_check.py"]], "capacity/torque_check.md"),
-    ("jump", "原地跳逐級加高 3→20 cm (過載就停)", lambda: [["jump_stages.py", "--chain", "3", "5", "10", "15", "20"]],
+    ("jump", "原地跳逐級加高 3→25 cm (過載就停)", lambda: [["jump_stages.py", "--chain", "3", "5", "10", "15", "20", "25"]],
      "jump_chain.log:完成"),
     ("terrain", "地形課程 (從最高不過載跳躍接著練)", lambda: [c for c in [terrain_cmd()] if c],
      "rl_v3_terrain/model_last.zip"),
@@ -119,6 +119,7 @@ def auto_caps():
     if caps[10]:
         caps[15] = min(round(caps[10] * 75 / 65), hw.LEG_TQ_PEAK)
         caps[20] = min(round(caps[10] * 90 / 65), hw.LEG_TQ_PEAK)
+        caps[25] = hw.LEG_TQ_PEAK                     # 25 cm 一律用到 80 % 峰值上限
     caps = {str(k): int(v) for k, v in caps.items() if v}
     caps["_note"] = f"retrain_all.py --auto-caps {datetime.date.today()} (由 torque_check.json)"
     json.dump(caps, open(os.path.join(RUNS, "stage_caps.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -29,6 +29,8 @@ STAGES = {
     10: dict(name="exp_jump_10cm", cap=65, h=(0.03, 0.10), steps="5e6", src="exp_jump_5cm"),
     15: dict(name="exp_jump_15cm", cap=75, h=(0.03, 0.15), steps="5e6", src="exp_jump_10cm", brg="GE10C"),
     20: dict(name="exp_jump_20cm", cap=90, h=(0.03, 0.20), steps="5e6", src="exp_jump_15cm", brg="GE10C"),
+    # 25 cm (使用者 2026-12-11: 看看能不能做到): 扭力用到上限 80 % 峰值 96 N·m; 理想 27–32 cm, 預估實際 15–20 cm → 挑戰
+    25: dict(name="exp_jump_25cm", cap=96, h=(0.03, 0.25), steps="6e6", src="exp_jump_20cm", brg="GE10C"),
 }
 # 硬體變更後可覆寫各階段腿扭力上限: runs/stage_caps.json {"3": 60, "5": 60, ...} (retrain_all.py --auto-caps 會依扭力確認產生)
 _CAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "stage_caps.json")
@@ -38,7 +40,8 @@ if os.path.exists(_CAPS):
         if not _k.startswith("_") and int(_k) in STAGES:
             STAGES[int(_k)]["cap"] = int(_v)
 EVAL_H = {3: ["0.02", "0.03", "0.04"], 5: ["0.03", "0.05", "0.06"], 10: ["0.03", "0.05", "0.08", "0.10"],
-          15: ["0.05", "0.10", "0.12", "0.15"], 20: ["0.05", "0.10", "0.15", "0.20"]}
+          15: ["0.05", "0.10", "0.12", "0.15"], 20: ["0.05", "0.10", "0.15", "0.20"],
+          25: ["0.05", "0.15", "0.20", "0.25"]}
 # 過載判定 (數值都在 hw.py): 輪 20 ms 平均峰值 > hw.WHEEL_FN_PEAK、連桿 > 該階段軸承的過載線、撞機械限位、跌倒 → 停;
 # 連桿 > 注意線只標 △。各階段用的連桿軸承寫在 STAGES 的 brg (沒寫 = hw.LINK_BEARING_LEGACY)
 import hw  # noqa: E402
@@ -151,6 +154,7 @@ def main():
     ap.add_argument("--wait", type=int, choices=sorted(STAGES), help="先等這個階段 (別的程式在跑) 的評估結果出來")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--summary", type=int, nargs="+", choices=sorted(STAGES), help="只用現有評估結果重產總表")
+    ap.add_argument("--after-log", default=None, help="先等另一個串接的 log 出現「全部階段完成」(過載停止就不跑) 再開始 --chain")
     a = ap.parse_args()
     if a.summary:
         write_summary([check(k)[1] for k in a.summary])
@@ -160,6 +164,30 @@ def main():
         return
     import time
     sums = []
+    pending = os.path.join(HERE, "runs", "chain_pending")             # 有它 = 串接還沒結束 (showcase 監看不要退出)
+    if a.chain and not a.dry:
+        open(pending, "w").write(" ".join(map(str, a.chain)))
+    try:
+        _chain(a, sums, time)
+    finally:
+        if os.path.exists(pending):
+            os.remove(pending)
+
+
+def _chain(a, sums, time):
+    if a.after_log:
+        print(f"等 {a.after_log} 的串接結束 ...", flush=True)
+        while True:
+            t = open(a.after_log, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(a.after_log) else ""
+            if "全部階段完成" in t:
+                break
+            if "→ 停止" in t or "失敗:" in t:
+                print("前一個串接過載停止 / 失敗 → 不往上加", flush=True)
+                return
+            time.sleep(60)
+    if a.chain and not a.wait:                                        # 總表接上前面已完成的階段
+        sums += [check(k)[1] for k in sorted(STAGES) if k < min(a.chain)
+                 and os.path.exists(os.path.join(HERE, "runs", "capacity", STAGES[k]["name"] + ".json"))]
     if a.wait:
         res = os.path.join(HERE, "runs", "capacity", STAGES[a.wait]["name"] + ".json")
         print(f"等階段 {a.wait} cm 的評估結果 ({res}) ...", flush=True)
