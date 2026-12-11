@@ -1,0 +1,12 @@
+{
+ "task": "jump",
+ "stairs": 0.0,
+ "a_wheel": 24.0,
+ "real": true,
+ "tq_cap": 96.0,
+ "h_range": [
+  0.03,
+  0.25
+ ],
+ "link_bearing": "GE10C"
+}
