@@ -30,6 +30,7 @@ from load_model import MESH, scene_xml  # noqa: E402
 from wip_ctrl import leg_ik, set_pose  # noqa: E402
 
 import motor_model as mm  # noqa: E402
+import hw  # noqa: E402  硬體規格 / 安全限制單一來源
 
 DT_PHYS = 0.002
 DECIM = 10                      # 50 Hz 控制
@@ -52,8 +53,8 @@ X_ERR_MAX = 0.10                # 速度誤差積分 (位置誤差) 上限 m, �
 
 # ---- 日常使用的設計負載 (2026-12-10 使用者要求下修: 原本推 300 N / 落下 60 cm / 跳躍落地 ≈ 180 kg 單輪太大,
 #      20" 自行車前輪 (充氣內胎、輻條) 承受不住, 日常也不會遇到)。與馬達「平常額定內、峰值 ≤ 80 %」同一個精神:
-WHEEL_FN_RATED = 500.0          # N, 單輪法向力平常上限 (靜止每輪 ≈ 155 N 的 3 倍)
-WHEEL_FN_PEAK = 1000.0          # N, 單輪短時峰值 (≈ 100 kg); 量測用 20 ms 平均, 不算 2 ms 接觸求解尖峰
+WHEEL_FN_RATED = hw.WHEEL_FN_RATED  # 500 N, 單輪法向力平常上限 (靜止每輪 ≈ 155 N 的 3 倍)
+WHEEL_FN_PEAK = hw.WHEEL_FN_PEAK    # 1000 N, 單輪短時峰值 (≈ 100 kg); 量測用 20 ms 平均, 不算 2 ms 接觸求解尖峰
 W_WHEEL_LOAD = 0.05             # 超過 WHEEL_FN_RATED 的懲罰: −W·((F − 額定) / 100 N)²
 PUSH_DAILY_N = 120.0            # 訓練推擾上限 N (0.1–0.4 s); 一般隨機化的 ±0.6 m/s 速度擾動 ≈ 100 N × 0.2 s
 

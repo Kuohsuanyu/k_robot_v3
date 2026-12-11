@@ -43,3 +43,6 @@ sim/rl/_ref/
 tools/.away_state.json
 tools/.dashboard.json
 tools/logs/
+
+# 硬體世代封存 (retrain_all.py --archive)
+sim/rl/runs/_gen/

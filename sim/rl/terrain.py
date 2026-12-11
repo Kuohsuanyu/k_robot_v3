@@ -103,7 +103,7 @@ class Terrain:
             h = (0.02 + 0.18 * f) * self._smooth_noise(n, 1.0)
             h = (h - h[dist < PLATFORM].mean()) * taper
         elif row in ("stairs_up", "stairs_down"):
-            rise = 0.02 + (0.08 if row == "stairs_up" else 0.18) * f     # 上: 受限於跳躍能力 ≈12 cm
+            rise = 0.02 + (0.08 if row == "stairs_up" else 0.18) * f     # 上 2–10 cm (兩輪滾 + 腿配合, 不跳); 下 2–20 cm
             tread = 0.6
             nst = int(L / 2 // tread)                         # 山脊單邊級數
             if row == "stairs_up":

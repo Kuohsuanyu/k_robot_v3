@@ -26,11 +26,24 @@ from wip_ctrl import leg_ik
 H_DOCKED = 0.404               # 站架上收腿的髖高 (sim/mujoco/dock_standup_demo.py)
 BASE_ON_SADDLE = 0.339 + 0.086 - 0.002
 EDGE_RISE = 0.025              # 自動跳躍: 前方 10 cm 內升高超過這個值 = 台階邊緣
+# ---- 樓梯模式 (2026-12-11 使用者要求): 上樓梯 = 兩輪一起出力滾上去、每級穩住; 下樓梯 = 平衡為主; 都不用跳
+# 實測 (rl_v2 關掉跳躍): 純滾只上得了 ≈ 4 cm 級 (μ≈1 時單輪滾上理論 ≈ 0.29 R = 7 cm), 更高要腿配合 (抬身 / 前傾);
+# 下樓梯滾得下去但落地單輪 1190–1560 N (> 1000 過載) → 要學軟著陸
+STAIR_ROWS = ("stairs_up", "stairs_down")
+W_STAIR_SYM = 2.0              # 左右腿角度差、左右輪速差 (兩輪同步出力, 正對台階)
+W_STAIR_YAW = 0.5              # 偏航角速度 (不要歪著上 / 下)
+W_STAIR_STAB = 0.3             # 俯仰角速度² + 垂直速度² (每上 / 下一級後穩住)
+W_STAIR_AIR = 1.0              # 兩輪同時離地 (不要用跳的 / 飛下去)
+W_DOWN_PITCH = 4.0             # 下樓梯: 額外姿態懲罰 (原本 pitch 2.0 → 6.0, 平衡為主)
+W_DOWN_LOAD = 2.0              # 下樓梯: 額外輪力過載懲罰 (落地要軟)
+STAIR_VX = dict(stairs_up=(0.3, 0.8), stairs_down=(0.2, 0.5))   # 樓梯上的前進指令 (下樓慢)
 
 
 class TerrainEnv(je.JumpEnv):
     def __init__(self, seed=None, p_dock=0.0, rows=None, fixed_level=None, jump_rate=0.3, terrain_seed=None,
-                 push=True, randomize=True, visual=False, a_wheel=24.0, auto_jump=True):
+                 push=True, randomize=True, visual=False, a_wheel=24.0, auto_jump=True, **jkw):
+        # jkw: 實機限制 (real / tq_cap / cpl_soft / link_bearing / h_range) 透傳給 JumpEnv; 地形要跑, 不鎖原地
+        jkw.setdefault("inplace", False)
         self.T = tr.Terrain(seed=terrain_seed if terrain_seed is not None else (seed or 0))
         self.train_rows = [r for r in (rows or tr.ROWS) if r != "dock"]
         self.p_dock = p_dock
@@ -44,7 +57,7 @@ class TerrainEnv(je.JumpEnv):
             # 機身盒也跟站架 (contype 2) 碰撞
             return re.sub(r'(<geom class="collision" type="box"[^>]*)/>', r'\1 conaffinity="3"/>', xml, count=1)
         super().__init__(seed=seed, stairs=0.0, push=push, a_wheel=a_wheel, randomize=randomize, visual=visual,
-                         scene_hook=hook)
+                         scene_hook=hook, **jkw)
         m = self.m
         self.T.upload(m)
         world = {g for g in range(m.ngeom) if m.geom_bodyid[g] == 0}
@@ -82,7 +95,9 @@ class TerrainEnv(je.JumpEnv):
             row = opt.get("row") or self.train_rows[int(rng.integers(len(self.train_rows)))]
             lvl = opt.get("level", self.fixed_level if self.fixed_level is not None else self.level[row])
             self._spawn_tile(row, int(lvl))
-        self.next_jump = 10 ** 9 if self.docked else self._next_jump_time()
+        self.next_jump = 10 ** 9 if (self.docked or self.row in STAIR_ROWS) else self._next_jump_time()
+        if self.row in STAIR_ROWS:
+            self._sample_cmd()                                  # 父類別 reset 時還不知道在樓梯上
         return self._obs(), info
 
     def _next_jump_time(self):
@@ -107,7 +122,10 @@ class TerrainEnv(je.JumpEnv):
         y = cy + (rng.uniform(-0.3, 0.3) if self.randomize else 0.0)
         # 腳下地面 (輪子附近取最高點, 碎石上不要卡進石頭裡)
         zg = max(self.T.height(x + ox, y + oy) for ox in (-0.3, 0.0, 0.3) for oy in (-0.25, 0.0, 0.25))
-        self._move_robot(x - self.d.qpos[0], y - self.d.qpos[1], zg + 0.01)
+        yaw = None
+        if row in STAIR_ROWS:                                   # 正對踢面: 0/90/180/270° (± 4° 隨機)
+            yaw = math.pi / 2 * int(rng.integers(4)) + (math.radians(rng.uniform(-4, 4)) if self.randomize else 0.0)
+        self._move_robot(x - self.d.qpos[0], y - self.d.qpos[1], zg + 0.01, yaw=yaw)
         self.spawn = np.array([x, y])
 
     def _spawn_dock(self, k):
@@ -141,6 +159,11 @@ class TerrainEnv(je.JumpEnv):
             else:
                 self.cmd = np.array([self.rng.uniform(0.3, 0.6) if self.randomize else 0.5, 0.0])
             return
+        if getattr(self, "row", None) in STAIR_ROWS and self.fixed_cmd is None:
+            lo, hi = STAIR_VX[self.row]                         # 樓梯: 直直往前 (10 % 停在樓梯上穩住)
+            stop = self.rng.random() < 0.1
+            self.cmd = np.array([0.0 if stop else self.rng.uniform(lo, hi), self.rng.uniform(-0.1, 0.1)])
+            return
         super()._sample_cmd()
 
     def _edge_ahead(self):
@@ -163,7 +186,7 @@ class TerrainEnv(je.JumpEnv):
     def step(self, action):
         if self.docked and self.t == self.dock_hold:
             self._sample_cmd()
-        if self.auto_jump and self.j_t < 0 and not self.docked and self.trigger_fn is None:
+        if self.auto_jump and self.j_t < 0 and not self.docked and self.trigger_fn is None and self.row not in STAIR_ROWS:
             h = self._edge_ahead()
             if h is not None:
                 self.trigger_fn = lambda e, h=h: h          # 由父類別在這一步觸發
@@ -171,6 +194,25 @@ class TerrainEnv(je.JumpEnv):
                 self.trigger_fn = None
                 return self._finish(obs, r, te, tr_, info)
         return self._finish(*super().step(action))
+
+    def _stair_reward(self, info):
+        """樓梯模式額外獎勵: 兩輪同步、正對、每級穩住、不飛; 下樓梯再加姿態 / 輪力 (平衡為主)"""
+        d = self.d
+        q, _, wv = self._motor_state()
+        _, _, vz, wz, R = self._heading_vel()
+        g = R.T @ np.array([0.0, 0.0, -1.0])
+        rew = dict(
+            st_sym=-W_STAIR_SYM * float((q[0] - q[2]) ** 2 + (q[1] - q[3]) ** 2 + ((wv[0] - wv[1]) / 10.0) ** 2),
+            st_yaw=-W_STAIR_YAW * float(wz - self.cmd[1]) ** 2,
+            st_stab=-W_STAIR_STAB * float(d.qvel[4] ** 2 + vz ** 2),
+            st_air=-W_STAIR_AIR * float(self._airborne()),
+        )
+        if self.row == "stairs_down":
+            fn = np.asarray(info.get("wheel_fn", np.zeros(2)))
+            rew["st_pitch"] = -W_DOWN_PITCH * float(g[0] ** 2)
+            rew["st_load"] = -W_DOWN_LOAD * be.W_WHEEL_LOAD * float(np.sum((np.maximum(fn - be.WHEEL_FN_RATED, 0.0) / 100.0) ** 2))
+        info["stair_rew"] = rew
+        return float(sum(rew.values()))
 
     def _finish(self, obs, r, te, trunc, info):
         d = self.d
@@ -182,6 +224,8 @@ class TerrainEnv(je.JumpEnv):
             # 站架起步: 起身階段放寬速度追蹤 (指令 0, 但起身時機身會前後晃), 給起身進度獎勵
             hb = self._base_h()
             r += 1.0 * float(np.clip((hb - BASE_ON_SADDLE) / (be.H_NOM - BASE_ON_SADDLE), 0, 1))
+        if self.row in STAIR_ROWS and not te:
+            r += self._stair_reward(info)
         info["terrain"] = (self.row, self.lvl_now)
         if (te or trunc) and "episode_stats" in info:
             moved = float(np.linalg.norm(d.qpos[:2] - self.spawn))

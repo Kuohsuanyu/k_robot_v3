@@ -12,8 +12,11 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 | [03 獎勵設計](docs/03_獎勵設計.md) | 每一項獎勵的公式 / 權重 / 目的 / 開源對照、設計原則 |
 | [04 開源參考與改進](docs/04_開源參考與改進.md) | Wheel-Legged-Gym、Tron1、RAIWAY、CTBC… 的做法、與我們的差距、已採用 / 待採用 |
 | [05 設計負載與安全限制](docs/05_設計負載與安全限制.md) | 馬達 80 % / 額定、**輪子負載上限**、訓練擾動與測試範圍（日常使用等級） |
+| [06 硬體變更與重新訓練](docs/06_硬體變更與重新訓練.md) | **整體架構**：設計來源 → 模型產生 → 依序重練 → 驗收；什麼改了動哪裡；`retrain_all.py` 總管線 |
 
 本頁是總覽與各版本的詳細結果。
+
+> **目前結果都是提前部署**：採購清單 / 重量 / 結構定案後會重新產生模型並整套重練 —— 限制值只改 [`hw.py`](hw.py)，重練跑 [`retrain_all.py`](retrain_all.py)，流程見 [06](docs/06_硬體變更與重新訓練.md)。
 
 **工具**：雙擊 `tools/控制台.bat` 看訓練進度；`python tools/build_docs_pdf.py` 把這些文件合成 PDF（`docs/report/雙足輪式v1_RL說明文件.pdf`）。
 
@@ -39,15 +42,23 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 
 | 檔案 | 內容 |
 |---|---|
+| **`hw.py`** | **硬體規格 / 安全限制單一來源**：80 % 峰值、腿扭力軟上限、輪 500/1000 N、連桿軸承表（HK1012 / GE10C …）、保險絲；幾何讀 `cad/v1/params.py`、質量讀 `robot_summary.json` |
+| **`retrain_all.py`** | **硬體變更後整套重練總管線**：模型健檢 → 走路 → 評估 → 扭力確認 → 跳躍串接 → 地形 → 停靠 → 展示 / 交接包；`--archive` 封存舊世代、`--auto-caps` 自動定各階段扭力上限 |
+| `jump_stages.py` | 原地跳逐級加高 3→5→10→15→20 cm（實機限制），每階段練完 `capacity_eval`，過載就停；總表 `runs/capacity/jump_chain.md` |
+| `capacity_eval.py` | 承受能力評估：每 2 ms 物理子步記錄扭力 / 撞限位 / 輪力 / 連桿力 / 每腿電流，分起跳 / 落地 |
+| `jump_torque_check.py` | 示範控制器在不同腿扭力上限下跳 3/5/10 cm → 決定各階段扭力上限 |
+| `progress_video.py` | 每個 checkpoint 錄一支原地跳影片（三次都跳該階段高度，帶受力儀表）→ `runs/<run>/videos/` |
+| `cmd_interface.py` | 遙控指令介面：前、側兩個平移向量 + 旋轉 → 策略的 (vx, wz)（側向用轉向追隨；非完整約束不能橫移） |
+| `teleop_sim.py` | 模擬遙控：鍵盤 / 手把 → `CmdMapper` → 策略 → MuJoCo 視窗 |
 | `motor_model.py` | RobStride RS04 / RS03 致動器模型：扭力-轉速限制（可設峰值使用比例）、相電流、母線電流 / 功率估算 |
 | `biped_env.py` | 走路環境：觀測、動作、獎勵、domain randomization、地形障礙、終止條件、每步電流紀錄 |
 | `jump_env.py` | 跳躍 / 台階環境（繼承走路環境，加跳躍指令、熱代理、80 % 扭力限制、台階） |
 | `jump_eval.py` | 跳躍 / 台階固定條件評估（平地 3–12 cm × 原地 / 行進、台階成功率、輪力峰值）→ `runs/jump_eval/` |
 | `jump_expert.py` | 跳躍示範控制器（rl_v1_walk + 蹲 / 閉環蹬 / 收腿），給 BC + DAgger 用 |
 | `terrain.py` | 地形場產生器：11 種地形 × 6 級難度的高度場 + 摩擦方塊 + 站架 |
-| `terrain_env.py` | 地形課程環境（繼承跳躍環境）：逐地形升降級、自動跳台階、站架起步 |
+| `terrain_env.py` | 地形課程環境（繼承跳躍環境）：逐地形升降級、站架起步、實機限制透傳；**樓梯模式：不跳，兩輪同步滾上 / 平衡下樓**（其他地形仍可自動跳） |
 | `terrain_eval.py` | 地形逐級評估（多控制器比較）→ 表格 + 熱圖 |
-| `pipeline.py` | 依序訓練管線：rl_v2_jump → rl_v3_terrain → rl_v4_dock，每階段自動評估 |
+| `pipeline.py` | （舊版，保留參考）非實機限制的依序管線 rl_v2_jump → rl_v3_terrain → rl_v4_dock；新流程用 `retrain_all.py` |
 | `record.py` | 錄策略軌跡 + 地形 / 台階 / 事件給 Blender 渲染 |
 | `expert.py` | LQR 示範控制器（`sim/mujoco` 的 LQR）轉成環境動作空間 |
 | `bc_pretrain.py` | 行為複製 + DAgger：`--task walk` 用 LQR 示範、`--task jump` 用跳躍示範（從 rl_v1_walk 暖啟動） |

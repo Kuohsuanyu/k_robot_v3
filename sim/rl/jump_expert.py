@@ -34,7 +34,11 @@ N_DRIVE, K_DRIVE = 0, 1.2         # 離地後到落地後 N_DRIVE 步: 輪轉速
 CROUCH = (0.66, -0.37)            # 蹲姿 (髖, 膝馬達) 動作
 H_TAB = np.array([0.025, 0.034, 0.055, 0.074, 0.086, 0.12])     # 收腿版實測 (6 種子平均, 原地與 0.8 m/s 相近)
 V_TAB = np.array([0.9, 1.0, 1.1, 1.2, 1.3, 1.4])
-I_LAST_WHEEL = (18, 21)           # 觀測中 last_a 的兩個輪分量
+I_LAST_WHEEL = (18, 21)
+# 實機版示範 (2026-12-11, jump_torque_check): 腿扭力上限 55–65 N·m 下不撞膝限位、落地站穩
+#   蹲淺 (PD 會再沉 ≈ 14°, 實際膝最深 ≈ −150°)、蹲慢 0.6 s (低扭力煞不住快速下蹲)、頂點就放開收腿 (落地前腿伸回)
+#   上限 60 N·m 實測 目標 3 / 5 / 10 cm → 2.6 / 4.9 / 10.4 cm, 連桿 ≤ 1.8 kN, 每腿 ≤ 20 A
+REAL_KW = dict(crouch_scale=0.3, tuck_vz=0.0, n_crouch=30, n_ramp=26)           # 觀測中 last_a 的兩個輪分量
 
 
 def v_takeoff(h):
@@ -42,13 +46,25 @@ def v_takeoff(h):
 
 
 class JumpExpert:
-    def __init__(self, env, walk_path=WALK):
+    """實機版參數 (2026-12-11, 原地跳 3/5/10 cm 階段):
+      crouch_scale: 蹲姿 / 收腿動作縮放 (1.0 = 舊版, 動態會蹲到膝 −161° 壓進機械限位 −157.8°)
+      tuck_vz:      收腿放開的機身垂直速度 (舊 −0.4 = 快落地才放 → 腿來不及伸回、撞限位落地; 0 = 頂點就放)
+      v_tab:        (高度表, 起跳速度表) 覆寫; 不同蹲深 / 收腿要重新校正 (jump_torque_check.py --calib)
+      v_scale:      起跳速度直接乘這個倍率 (校正掃描用)
+      n_crouch / n_ramp: 下蹲總步數 / S 曲線步數 (扭力上限低時要蹲慢, 否則煞不住撞膝限位)"""
+
+    def __init__(self, env, walk_path=WALK, crouch_scale=1.0, tuck_vz=TUCK_VZ, v_tab=None, v_scale=1.0,
+                 n_crouch=N_CROUCH, n_ramp=N_RAMP):
         ep_len = be.EP_LEN
         import bench                     # bench 匯入時會把回合長度設成無限 (評估用), 訓練 / BC 要還原
         be.EP_LEN = ep_len
         self.env = env
         self.walk = bench.RLCtrl(walk_path)
         self.k_wheel = self.walk.a_wheel / env.a_wheel      # rl_v1 用 12 rad/s, 跳躍環境 24 → 輪動作 ×0.5
+        self.crouch = (CROUCH[0] * crouch_scale, CROUCH[1] * crouch_scale)
+        self.tuck_vz, self.v_scale = tuck_vz, v_scale
+        self.n_crouch, self.n_ramp = n_crouch, n_ramp      # 扭力上限低時要蹲慢 (60 N·m 蹲姿撐體重就要 ≈ 47, 煞車餘裕很小)
+        self.h_tab, self.v_tab = (np.asarray(v_tab[0]), np.asarray(v_tab[1])) if v_tab else (H_TAB, V_TAB)
         self.reset()
 
     def reset(self):
@@ -69,15 +85,16 @@ class JumpExpert:
             self.st, self.k_hold = "crouch", 0
         self.last_jt = jt
         if self.st == "crouch":
-            if jt < N_CROUCH:
-                f = min(1.0, (jt + 1) / N_RAMP)
+            if jt < self.n_crouch:
+                f = min(1.0, (jt + 1) / self.n_ramp)
                 f = f * f * (3 - 2 * f)                     # S 曲線: 下蹲開始 / 結束都平順, 輪子不會被「頓」一下
-                a[[0, 3]] = (1 - f) * a[[0, 3]] + f * CROUCH[0]
-                a[[1, 4]] = (1 - f) * a[[1, 4]] + f * CROUCH[1]
+                a[[0, 3]] = (1 - f) * a[[0, 3]] + f * self.crouch[0]
+                a[[1, 4]] = (1 - f) * a[[1, 4]] + f * self.crouch[1]
             else:
                 self.st = "push"
         if self.st == "push":
-            if env.d.qvel[2] < v_takeoff(env.h_cmd) and jt < N_CROUCH + N_PUSH_MAX:
+            v_t = self.v_scale * float(np.interp(env.h_cmd, self.h_tab, self.v_tab, left=self.v_tab[0], right=self.v_tab[-1]))
+            if env.d.qvel[2] < v_t and jt < self.n_crouch + N_PUSH_MAX:
                 a[[0, 3]], a[[1, 4]] = -1.0, 1.0
             else:
                 q, _, _ = env._motor_state()
@@ -98,9 +115,9 @@ class JumpExpert:
             if self.st == "land":
                 self.k_land += 1
         if self.st == "tuck":
-            a[[0, 3]], a[[1, 4]] = CROUCH
+            a[[0, 3]], a[[1, 4]] = self.crouch
             self.k_hold += 1
-            if env.d.qvel[2] < TUCK_VZ or self.k_hold >= N_TUCK_MAX:
+            if env.d.qvel[2] < self.tuck_vz or self.k_hold >= N_TUCK_MAX:
                 self.st = "land"
         return np.clip(a, -1, 1)
 

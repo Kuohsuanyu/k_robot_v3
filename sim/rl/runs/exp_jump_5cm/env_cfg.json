@@ -1,0 +1,11 @@
+{
+ "task": "jump",
+ "stairs": 0.0,
+ "a_wheel": 24.0,
+ "real": true,
+ "tq_cap": 60.0,
+ "h_range": [
+  0.02,
+  0.06
+ ]
+}

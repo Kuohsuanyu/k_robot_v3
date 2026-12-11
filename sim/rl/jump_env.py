@@ -18,6 +18,7 @@ import numpy as np
 
 import biped_env as be
 import motor_model as mm
+import hw
 
 H_CMD_MIN, H_CMD_MAX = 0.03, 0.12      # 跳躍目標: 輪底離地 3–12 cm (80% 扭力極限約 14–15 cm)
 WIN = 75                               # 跳躍窗口 1.5 s (蹲 → 蹬 → 飛 → 落地)
@@ -34,14 +35,39 @@ TRIG_T = (0.55, 0.65)                  # 輪心預計 T 秒後到達踢面時下
 STAIR_VX = (0.8, 1.0)                  # 上台階車速: 太慢的話, 輪子高過踢面的 ≈0.16 s 內走不完與踢面重疊的 ≈0.17 m
 LIFT_VZ = 0.3                          # 離地瞬間機身上升速度 > 0.3 m/s 才算「跳」
 
+# ---- 「實機可實現」原地跳 (real=True, 2026-12-11 使用者要求: 峰值過大 → 先只練原地跳, 加輕微降扭力獎勵) ----
+# 依據 capacity_eval.py: rl_v2 每次跳都用滿 96 N·m、蹲到膝機械限位 (−157.8°, 連桿死點附近 φ=30°),
+# 連桿力 2.7–3.6 kN (6800 一對靜額定 1.68 kN)、起跳撞限位使輪力 20 ms 達 860 N、每腿母線 35–39 A。
+REAL_H = (0.03, 0.06)                  # 目標離地 3–6 cm (HK1012 + 扭力軟上限 60 N·m: 理想質心上升 9–11 cm, 實際約一半)
+TQ_SOFT = hw.LEG_TQ_SOFT               # 60; 腿馬達扭力軟上限 N·m (硬上限仍是 80% = 96); 超過的部分平方懲罰
+W_TQ_PEAK = 0.05                       # −W·Σ((|τ| − 60) / 10)²  (0.2 時一次用滿力的跳扣分 > 不跳, 策略學成「不跳」, 見 _archive/exp_jump_real_6800)
+R_CRANK, PSI0_DEG = hw.R_CRANK, hw.PSI0_DEG   # 0.055 m, 187.8°; 平行四連桿: φ = knee + 187.8°, 連桿力 = τ_knee / (R·|sin φ|)
+# 連桿軸承 2026-12-11 使用者決定: 6800×2 → HK1012 滾針 (每孔 1 顆, 靜額定 6.8 kN, 銷要淬火研磨當滾道)
+# 6800×2 時軟上限 = 1680 / 1.5 = 1120 N (舊); HK1012 取保守安全係數 3 (沖壓外圈靠座孔支撐) → 2267 N
+CPL_SOFT = hw.BEARINGS[hw.LINK_BEARING_LEGACY]["warn"]   # 預設 2267 (HK1012, 舊 run 相容); 新 run 用 link_bearing / cpl_soft 指定 (hw.BEARINGS)
+W_CPL = 0.5                            # −W·Σ((F − 1120) / 200)²
+KNEE_MIN_DEG = round(hw.KNEE_MIN_DEG, 3)   # −152; 蹲的下限 (機械限位 −157.8°, 留 5.8°; 實機版示範最深 ≈ −150°; 65 N·m 時連桿 ≈ 2.0 kN < 2267)
+W_CROUCH = 1.0                         # −W·Σ((−145 − knee) / 5°)²
+REAL_RELAX = 0.3                       # 跳躍窗口內功率 / 扭力變化率 / 動作變化率只放寬到 0.3 (原本 0.05); 扭力懲罰不放寬
+W_WHEEL_JUMP = 4.0                     # 跳躍窗口內輪力過載懲罰 × 4 (落地要軟)
+
 
 class JumpEnv(be.BipedWheelEnv):
-    def __init__(self, seed=None, stairs=0.0, push=True, a_wheel=24.0, randomize=True, visual=False, **kw):
+    def __init__(self, seed=None, stairs=0.0, push=True, a_wheel=24.0, randomize=True, visual=False, real=False,
+                 inplace=None, tq_cap=None, h_range=None, cpl_soft=None, link_bearing=None, **kw):
         self.p_stairs = float(stairs)
+        self.real = bool(real)                      # 實機可實現限制 (扭力 / 連桿 / 蹲深 / 落地)
+        self.inplace = self.real if inplace is None else bool(inplace)   # 只練原地跳 (速度指令 = 0)
+        # 腿馬達 (髖 / 膝 RS04) 扭力硬上限 N·m = 實機驅動器的扭力限制參數設同一個值; None = 只有 80 % 峰值 (96)
+        self.tq_cap = None if tq_cap is None else float(tq_cap)
+        # 連桿力軟上限 N (超過平方懲罰): cpl_soft 直接給 > link_bearing (hw.BEARINGS) > 預設 HK1012
+        self.link_bearing = link_bearing or (None if cpl_soft is not None else hw.LINK_BEARING_LEGACY)
+        self.cpl_soft = float(cpl_soft) if cpl_soft is not None else (hw.BEARINGS[link_bearing]["warn"] if link_bearing else CPL_SOFT)
+        self.h_range = tuple(h_range) if h_range is not None else (REAL_H if self.real else (H_CMD_MIN, H_CMD_MAX))
         self._jump_reset_state()
         super().__init__(seed=seed, randomize=randomize, push=push, visual=visual, terrain=self.p_stairs > 0,
                          hard=False, a_wheel=a_wheel, **kw)
-        self.peak_frac = 0.8
+        self.peak_frac = hw.PEAK_FRAC
         m = self.m
         n0 = self.observation_space.shape[0]
         import gymnasium as gym
@@ -50,6 +76,15 @@ class JumpEnv(be.BipedWheelEnv):
         self.wheel_geoms = {g for g in range(m.ngeom) if m.geom_bodyid[g] in self.wheel_body}
         self.r_wheel = float(max(m.geom_size[g, 0] for g in self.wheel_geoms if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_CYLINDER))
         self.trigger_fn = None          # 測試用: fn(env) -> h_cmd 或 None (取代隨機觸發)
+        self.knee_qadr = [m.jnt_qposadr[m.joint(n).id] for n in ("knee_L", "knee_R")]
+
+    def _update_torque_limits(self):
+        super()._update_torque_limits()
+        if getattr(self, "tq_cap", None) is not None:
+            leg = [self.act_id[i] for i in (0, 1, 3, 4)]
+            fr = self.m.actuator_forcerange
+            fr[leg, 1] = np.minimum(fr[leg, 1], self.tq_cap)
+            fr[leg, 0] = -fr[leg, 1]
 
     def _next_jump_time(self):
         return self.t + int(self.rng.integers(100, 200))
@@ -62,6 +97,7 @@ class JumpEnv(be.BipedWheelEnv):
         self.ema = np.zeros(6)
         self.stairs_on, self.risers = False, []
         self.jump_log = []
+        self.real_pk = np.zeros(3)                  # 回合內 腿扭力 / 連桿力 / 輪力 峰值
 
     # ------------------------------------------------------------------ 台階
     def _build_stairs(self):
@@ -107,6 +143,9 @@ class JumpEnv(be.BipedWheelEnv):
             super()._relocate()
 
     def _sample_cmd(self):
+        if getattr(self, "inplace", False) and not getattr(self, "stairs_on", False):
+            self.cmd = np.zeros(2)
+            return
         if getattr(self, "stairs_on", False):
             self.cmd = np.array([self.rng.uniform(*STAIR_VX), 0.0])
             return
@@ -159,7 +198,7 @@ class JumpEnv(be.BipedWheelEnv):
             elif self.stairs_on:
                 h = self._stair_trigger()
             elif self.t >= self.next_jump:
-                h = float(self.rng.uniform(H_CMD_MIN, H_CMD_MAX))
+                h = float(self.rng.uniform(*self.h_range))
             if h is not None:
                 self.j_t, self.h_cmd, self.c_max, self.flew, self.land_k = 0, float(h), 0.0, False, 0
                 self.vz_max, self.scored = 0.0, False
@@ -191,7 +230,12 @@ class JumpEnv(be.BipedWheelEnv):
             for k in ("track_vx", "track_wz", "track_lin"):
                 rew[k] *= 0.3
             for k in ("power", "torque", "dtau", "act_rate", "act_acc"):
-                rew[k] *= JUMP_RELAX
+                if self.real:
+                    rew[k] *= 1.0 if k == "torque" else REAL_RELAX
+                else:
+                    rew[k] *= JUMP_RELAX
+            if self.real:
+                rew["wheel_load"] *= W_WHEEL_JUMP
             if not self.flew:
                 # 引導項: 還沒離地前, 窗口內機身「最高上升速度」每創新高就給增量 (幫策略發現「蹲 → 蹬」);
                 # 總和 = W_VZ × 最高速度, 上限為目標高度所需起跳速度 → 不能靠反覆彈跳刷分
@@ -224,6 +268,16 @@ class JumpEnv(be.BipedWheelEnv):
         elif air and c > 0.02:
             rew["jump_unwanted"] = -1.0
 
+        if self.real:
+            # 全程 (不只跳躍窗口): 腿扭力軟上限、連桿力 (6800 軸承)、蹲深
+            knee = np.degrees([self.d.qpos[i] for i in self.knee_qadr])
+            tl = np.abs(tau[[0, 1, 3, 4]])
+            f_cpl = np.abs(tau[[1, 4]]) / (R_CRANK * np.maximum(np.abs(np.sin(np.radians(knee + PSI0_DEG))), 0.05))
+            rew["tq_peak"] = -W_TQ_PEAK * float(np.sum((np.maximum(tl - TQ_SOFT, 0.0) / 10.0) ** 2))
+            rew["coupler"] = -W_CPL * float(np.sum((np.maximum(f_cpl - self.cpl_soft, 0.0) / 200.0) ** 2))
+            rew["crouch"] = -W_CROUCH * float(np.sum((np.maximum(KNEE_MIN_DEG - knee, 0.0) / 5.0) ** 2))
+            self.real_pk = np.maximum(self.real_pk, [tl.max(), f_cpl.max(), info["wheel_fn"].max()])
+            info["real_pk"] = self.real_pk
         r = sum(rew.values()) - (20.0 if term else 0.0)
         info["clear"], info["air"], info["therm"] = c, air, np.sqrt(self.ema) / mm._TRATED
         info["jump"] = (self.h_cmd, self.j_t)
@@ -231,6 +285,8 @@ class JumpEnv(be.BipedWheelEnv):
             js = [j for j in self.jump_log if j["flew"]]
             info["episode_stats"]["jumps"] = len(self.jump_log)
             info["episode_stats"]["jump_err"] = float(np.mean([abs(j["c_max"] - j["h_cmd"]) for j in js])) if js else float("nan")
+            if self.real:
+                info["episode_stats"]["tau_leg_peak"], info["episode_stats"]["coupler_peak"] = map(float, self.real_pk[:2])
         return self._obs(), float(r), term, trunc, info
 
 

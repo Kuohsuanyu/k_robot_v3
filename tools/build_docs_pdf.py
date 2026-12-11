@@ -1,4 +1,4 @@
-"""把 RL 說明文件 (sim/rl/README.md + sim/rl/docs/01–05) 合成一份 PDF。
+"""把 RL 說明文件 (sim/rl/README.md + sim/rl/docs/01–06) 合成一份 PDF。
 
     python tools/build_docs_pdf.py            # → docs/report/雙足輪式v1_RL說明文件.pdf
     python tools/build_docs_pdf.py --open     # 產生後直接打開
@@ -29,6 +29,7 @@ SECTIONS = [
     ("doc-03", "03 獎勵設計", os.path.join(RL, "docs", "03_獎勵設計.md")),
     ("doc-04", "04 開源參考與改進", os.path.join(RL, "docs", "04_開源參考與改進.md")),
     ("doc-05", "05 設計負載與安全限制", os.path.join(RL, "docs", "05_設計負載與安全限制.md")),
+    ("doc-06", "06 硬體變更與重新訓練", os.path.join(RL, "docs", "06_硬體變更與重新訓練.md")),
 ]
 
 CSS = """

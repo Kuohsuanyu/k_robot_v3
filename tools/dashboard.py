@@ -3,8 +3,8 @@
 功能
   - 每個訓練階段一張卡片: 模仿學習 (DAgger) 進度條、PPO 進度條、跌倒率曲線、跳躍誤差、輪力、預計完成時間
   - 「我不在電腦前」: 開啟後 Claude Code 在這個專案做常規工作不必等你按確認 (tools/away_mode.py)
-  - 「訓練結束自動接下一階段」: 勾選後, 沒有訓練在跑時自動啟動 pipeline.py --run (不需要 Claude)
-  - 「接著訓練」: 手動啟動 pipeline.py --run
+  - 「訓練結束自動接下一階段」: 勾選後, 沒有訓練在跑時自動啟動 retrain_all.py --run (不需要 Claude)
+  - 「接著訓練」: 手動啟動 retrain_all.py --run (硬體變更後的總管線, sim/rl/docs/06)
   - 「完善架構」: 另開一個 Claude Code (headless) 依說明文件盡可能完善架構 → 測試 → 產生 PDF → commit (不 push)
   - 「產生說明 PDF」: tools/build_docs_pdf.py
 每 20 秒自動更新。關掉視窗不影響正在跑的訓練。
@@ -33,7 +33,8 @@ PY = sys.executable
 sys.path.insert(0, RL)
 sys.path.insert(0, TOOLS)
 import away_mode  # noqa: E402
-import pipeline  # noqa: E402
+import pipeline  # noqa: E402  (進度卡片仍列舊版階段)
+import retrain_all  # noqa: E402  (接著訓練 / 自動接續用新版總管線)
 
 REFRESH_MS = 20_000
 NO_NEW = subprocess.CREATE_NEW_CONSOLE if os.name == "nt" else 0
@@ -127,7 +128,7 @@ def running_jobs():
                 else:                                   # BC: 輪數 >= 3 才算正式訓練
                     st = None if int(_arg(cl, "--iters", 6)) >= 3 else 0
                 JOB_INFO[name] = (p.pid, st)
-        for script in ("pipeline.py", "bench.py", "terrain_eval.py", "record.py", "evaluate.py"):
+        for script in ("retrain_all.py", "jump_stages.py", "pipeline.py", "bench.py", "terrain_eval.py", "record.py", "evaluate.py"):
             if script in s and script not in other and "multiprocessing" not in s:
                 other.append(script)
     return jobs, other
@@ -385,18 +386,18 @@ class App(tk.Tk):
 
     def _launch_pipeline(self):
         os.makedirs(LOGS, exist_ok=True)
-        log = os.path.join(LOGS, time.strftime("pipeline_%m%d_%H%M.log"))
+        log = os.path.join(LOGS, time.strftime("retrain_%m%d_%H%M.log"))
         f = open(log, "w", encoding="utf-8")
-        subprocess.Popen([PY, "pipeline.py", "--run"], cwd=RL, stdout=f, stderr=subprocess.STDOUT,
+        subprocess.Popen([PY, "retrain_all.py", "--run"], cwd=RL, stdout=f, stderr=subprocess.STDOUT,
                          env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=subprocess.CREATE_NO_WINDOW)
-        self.say(f"已啟動 pipeline.py --run (log: {os.path.relpath(log, ROOT)})")
+        self.say(f"已啟動 retrain_all.py --run (log: {os.path.relpath(log, ROOT)})")
 
     def start_pipeline(self):
         jobs, other = running_jobs()
-        if jobs or "pipeline.py" in other:
+        if jobs or {"pipeline.py", "retrain_all.py", "jump_stages.py"} & set(other):
             messagebox.showinfo("接著訓練", "已經有訓練在跑: " + ", ".join(list(jobs) + other))
             return
-        nxt = next((n for n, _, _ in pipeline.STAGES if not pipeline.done(n)), None)
+        nxt = retrain_all.next_step()
         if nxt is None:
             messagebox.showinfo("接著訓練", "所有階段都已完成")
             return
@@ -457,8 +458,8 @@ class App(tk.Tk):
             self.info.config(text=f"更新 {time.strftime('%H:%M:%S')}   執行中: {', '.join(busy) if busy else '無'}   "
                                   f"(雙擊階段名稱開 log)")
             # 自動接續
-            if self.auto_var.get() and not jobs and "pipeline.py" not in other:
-                nxt = next((n for n, _, _ in pipeline.STAGES if not pipeline.done(n)), None)
+            if self.auto_var.get() and not jobs and not {"pipeline.py", "retrain_all.py", "jump_stages.py"} & set(other):
+                nxt = retrain_all.next_step()
                 tried = self.state_.setdefault("auto_tried", {})
                 if nxt and time.time() - tried.get(nxt, 0) > 6 * 3600:      # 同一階段 6 小時內只自動啟動一次 (避免失敗無限重試)
                     tried[nxt] = time.time()

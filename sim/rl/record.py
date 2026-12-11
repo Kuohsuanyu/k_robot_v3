@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", required=True)
     ap.add_argument("--video", action="store_true")
+    ap.add_argument("--slow", type=float, default=1.0, help="影片慢動作倍數 (2 = 半速)")
     a = ap.parse_args()
     secs = a.secs or {"terrain": 9.0, "jump": 2.0 + 2.0 * len(a.heights), "stairs": 8.0, "dock": 10.0}[a.scene]
 
@@ -89,9 +90,16 @@ def main():
     frames, rend = [], None
     if a.video:
         import mujoco
-        rend = mujoco.Renderer(env.m, 480, 720)
+        env.m.vis.global_.offwidth = max(env.m.vis.global_.offwidth, 1280)   # 預設 640 寬, 不夠會直接報錯
+        env.m.vis.global_.offheight = max(env.m.vis.global_.offheight, 720)
+        rend = mujoco.Renderer(env.m, 720, 1280)
         cam = mujoco.MjvCamera()
-        cam.distance, cam.elevation, cam.azimuth = 3.2, -15, 120
+        cam.distance, cam.elevation = 2.4, -18                          # 往下看, 不拍到空白天空
+        yaw_s = None
+        for g in range(env.m.ngeom):                                     # 台階上色 (預設跟地面同灰, 看不出高度)
+            nm = env.m.geom(g).name
+            if nm.startswith("obs_plat"):
+                env.m.geom_rgba[g] = (0.85, 0.55, 0.25, 1) if int(nm[8:]) % 2 == 0 else (0.30, 0.55, 0.80, 1)
     events, jt_prev, cur, fell = [], -1, None, False
     for k in range(int(secs * 50)):
         obs, r, term, trunc, info = env.step(ctrl.act(obs))
@@ -107,8 +115,12 @@ def main():
                 cur["t_land"] = float(env.d.time)
         jt_prev = jt
         log.maybe(env.d, "jump" if jt >= 0 else "run", vx=float(info["vx"]), clear=float(info.get("clear", 0.0)))
-        if rend is not None and k % 2 == 0:
-            cam.lookat[:] = env.d.qpos[:3]
+        if rend is not None and k % max(1, round(2 / a.slow)) == 0:
+            q = env.d.qpos[3:7]                                          # 鏡頭跟著機身航向, 固定在右側斜後方
+            yaw = np.degrees(np.arctan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2)))
+            yaw_s = yaw if yaw_s is None else yaw_s + 0.1 * ((yaw - yaw_s + 180) % 360 - 180)
+            cam.azimuth = yaw_s + 60
+            cam.lookat[:] = env.d.qpos[:3] - [0, 0, 0.15]
             rend.update_scene(env.d, cam)
             frames.append(rend.render())
         if term:
@@ -144,11 +156,22 @@ def main():
         if e["t_apex"] is not None:
             print(f"   跳 @ {e['t0']:.2f} s 目標 {e['h_cmd'] * 100:.0f} cm → 頂點 {e['c_max'] * 100:.1f} cm @ {e['t_apex']:.2f} s")
     if frames:
-        import imageio
+        import cv2, shutil, subprocess
         out = os.path.join(HERE, "runs", "record")
         os.makedirs(out, exist_ok=True)
-        imageio.mimsave(os.path.join(out, a.name + ".mp4"), frames, fps=25)
-        print("   預覽", os.path.join(out, a.name + ".mp4"))
+        mp4, tmp = os.path.join(out, a.name + ".mp4"), os.path.join(out, "_" + a.name + "_mp4v.mp4")
+        h, w = frames[0].shape[:2]
+        vw = cv2.VideoWriter(tmp, cv2.VideoWriter_fourcc(*"mp4v"), 25, (w, h))
+        for f in frames:
+            vw.write(cv2.cvtColor(f, cv2.COLOR_RGB2BGR))
+        vw.release()
+        ff = shutil.which("ffmpeg")                              # 有 ffmpeg 轉 H.264 (小、哪裡都能播)
+        if ff and subprocess.run([ff, "-y", "-loglevel", "error", "-i", tmp, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                                  "-crf", "23", mp4]).returncode == 0:
+            os.remove(tmp)
+        else:
+            os.replace(tmp, mp4)
+        print("   預覽", mp4)
 
 
 if __name__ == "__main__":

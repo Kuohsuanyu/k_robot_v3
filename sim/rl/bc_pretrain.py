@@ -110,6 +110,9 @@ def main():
     ap.add_argument("--iters", type=int, default=6)
     ap.add_argument("--steps", type=int, default=40000)
     ap.add_argument("--stairs", type=float, default=0.2, help="jump: 擺台階的回合比例")
+    ap.add_argument("--real", action="store_true", help="jump: 實機版 (原地、扭力上限、實機版示範 jump_expert.REAL_KW)")
+    ap.add_argument("--tq-cap", type=float, default=None, help="jump: 腿扭力硬上限 N·m (= 實機驅動器扭力限制)")
+    ap.add_argument("--h-range", type=float, nargs=2, default=None, help="jump: 跳躍目標範圍 m, 例如 0.02 0.04")
     a = ap.parse_args()
     a.name = a.name or ("rl_v1_walk" if a.task == "walk" else "rl_v2_jump")
     autoaway.on_train_start(f"bc_pretrain.py --name {a.name}", steps=None if a.iters >= 3 else 0)
@@ -125,16 +128,22 @@ def main():
         model = PPO("MlpPolicy", venv, policy_kwargs=NET, device="cpu", seed=0)
     else:
         import jump_env as je
-        from jump_expert import JumpExpert, WALK
-        env = je.JumpEnv(seed=11, stairs=a.stairs)
-        ex = JumpExpert(env)
-        venv = VecNormalize(DummyVecEnv([lambda: je.JumpEnv(seed=0)]), norm_obs=True, norm_reward=True,
+        from jump_expert import JumpExpert, WALK, REAL_KW
+        jkw = dict(stairs=a.stairs)
+        if a.real:
+            jkw = dict(stairs=0.0, real=True, tq_cap=a.tq_cap, h_range=a.h_range)
+        env = je.JumpEnv(seed=11, **jkw)
+        ex = JumpExpert(env, **(REAL_KW if a.real else {}))
+        venv = VecNormalize(DummyVecEnv([lambda: je.JumpEnv(seed=0, **jkw)]), norm_obs=True, norm_reward=True,
                             clip_obs=10.0, gamma=0.99)
         model = PPO("MlpPolicy", venv, policy_kwargs=NET, device="cpu", seed=0)
         mean, var, n0 = warm_start(model, WALK, env.observation_space.shape[0], ex.k_wheel)
         rms = (mean, var)
         with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
-            json.dump(dict(task="jump", stairs=a.stairs, a_wheel=env.a_wheel), f, indent=1)
+            cfg = dict(task="jump", stairs=jkw["stairs"], a_wheel=env.a_wheel)
+            if a.real:
+                cfg.update(real=True, tq_cap=a.tq_cap, h_range=a.h_range)
+            json.dump(cfg, f, indent=1)
         print(f"暖啟動: {WALK} (觀測 {n0} → {len(mean)} 維, 輪尺度 ×{ex.k_wheel})", flush=True)
 
     O_all, A_all = [], []

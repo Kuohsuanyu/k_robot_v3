@@ -17,6 +17,8 @@ import csv
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 
 import numpy as np
@@ -130,6 +132,7 @@ class LogCB(BaseCallback):
         if self.num_timesteps - self.last_save >= self.save_every:
             self.last_save = self.num_timesteps
             self.model.save(os.path.join(self.out, "checkpoints", f"model_{self.num_timesteps // 1000}k"))
+            self.training_env.save(os.path.join(self.out, "checkpoints", f"vecnorm_{self.num_timesteps // 1000}k.pkl"))   # 訓練過程影片用
             self.model.save(os.path.join(self.out, "model_last"))
             self.training_env.save(os.path.join(self.out, "vecnorm.pkl"))
         return True
@@ -171,11 +174,16 @@ class LogCB(BaseCallback):
             je = [e["jump_err"] for e in jp if e["jumps"] and not np.isnan(e["jump_err"])]
             row["jumps_per_ep"] = np.mean([e["jumps"] for e in jp])
             row["jump_err_cm"] = 100 * np.mean(je) if je else float("nan")
+        rp = [e for e in self.ep if "tau_leg_peak" in e]
+        if rp:                                       # 實機模式: 回合內腿扭力 / 連桿力峰值的 p95
+            row["tau_leg_p95"] = float(np.percentile([e["tau_leg_peak"] for e in rp], 95))
+            row["coupler_p95"] = float(np.percentile([e["coupler_peak"] for e in rp], 95))
         for k, v in self.rsum.items():
             row["r_" + k] = v / max(1, self.nstep)
         if self.w is None:
             # 欄位以第一列為準; 之後才出現的選用欄位略過 (extrasaction), 缺的留空 → CSV 不會中途報錯
-            opt = ["wheel_fn_p95", "wheel_over_rate", "terrain_level", "jumps_per_ep", "jump_err_cm"]
+            opt = ["wheel_fn_p95", "wheel_over_rate", "terrain_level", "jumps_per_ep", "jump_err_cm",
+                   "tau_leg_p95", "coupler_p95"]
             keys = list(row.keys())
             keys = keys[:6] + [k for k in opt if k not in keys[:6]] + [k for k in keys[6:] if k not in opt]
             self.w = csv.DictWriter(self.f, fieldnames=keys, extrasaction="ignore", restval="")
@@ -189,6 +197,7 @@ class LogCB(BaseCallback):
               + (f"  跳 {row['jumps_per_ep']:.1f}/回合 誤差 {row['jump_err_cm']:.1f} cm 頂點獎 {row.get('r_jump_apex', 0):.3f}"
                  if "jumps_per_ep" in row else "")
               + (f"  輪力 p95 {row['wheel_fn_p95']:.0f} N 過載 {row['wheel_over_rate']:.2f}" if "wheel_fn_p95" in row else "")
+              + (f"  腿扭力 p95 {row['tau_leg_p95']:.0f} N·m 連桿 p95 {row['coupler_p95']:.0f} N" if "tau_leg_p95" in row else "")
               + (f"  地形等級 平均 {row['terrain_level']:.2f}" if "terrain_level" in row else ""), flush=True)
         self.ep, self.rsum, self.nstep = [], {}, 0
 
@@ -212,6 +221,13 @@ def main():
     ap.add_argument("--jump-rate", type=float, default=0.3, help="地形任務: 隨機跳躍指令頻率 (1 = 每 2–4 s 一次)")
     ap.add_argument("--rows", default=None, help="地形任務: 只用這些地形 (逗號分隔, terrain.ROWS)")
     ap.add_argument("--stairs", type=float, default=0.0, help="跳躍任務: 擺台階的回合比例")
+    ap.add_argument("--tq-cap", type=float, default=None, help="跳躍任務: 腿扭力硬上限 N·m (= 實機驅動器扭力限制)")
+    ap.add_argument("--h-range", type=float, nargs=2, default=None, help="跳躍任務: 跳躍目標範圍 m, 例如 0.03 0.10")
+    ap.add_argument("--no-videos", action="store_true", help="不要自動錄訓練過程影片 (progress_video.py)")
+    ap.add_argument("--real", action="store_true",
+                    help="實機可實現限制: 原地跳 3–6 cm、腿扭力軟上限 60 N·m、連桿力 (6800)、蹲深、落地輪力 (jump_env REAL_*)")
+    ap.add_argument("--cpl-soft", type=float, default=None, help="跳躍 / 地形: 連桿力軟上限 N (直接指定, 優先於 --bearing)")
+    ap.add_argument("--bearing", default=None, help="跳躍 / 地形: 連桿孔軸承 (hw.BEARINGS 的鍵, 例 GE10C) → 軟上限取其注意線")
     ap.add_argument("--hist", type=int, default=None, help="actor 觀測加上過去 K−1 幀本體感測 (proprio.py; 預設沿用來源模型)")
     ap.add_argument("--priv", action="store_true", default=None, help="critic 另外看特權資訊 (非對稱 actor-critic)")
     ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
@@ -228,17 +244,43 @@ def main():
     cfg = dict(terrain=a.terrain, hard=a.hard, a_wheel=a_wheel)
     if a.task == "jump":
         cfg = dict(task="jump", stairs=a.stairs, a_wheel=a_wheel)
+        if a.real:
+            cfg["real"] = True
+        if a.tq_cap:
+            cfg["tq_cap"] = a.tq_cap
+        if a.h_range:
+            cfg["h_range"] = list(a.h_range)
+        if a.cpl_soft:
+            cfg["cpl_soft"] = a.cpl_soft
+        if a.bearing:
+            cfg["link_bearing"] = a.bearing
     elif a.task == "terrain":
         cfg = dict(task="terrain", p_dock=a.dock, jump_rate=a.jump_rate, a_wheel=a_wheel,
                    rows=a.rows.split(",") if a.rows else None)
+        for k, v in (("real", a.real or None), ("tq_cap", a.tq_cap), ("cpl_soft", a.cpl_soft), ("link_bearing", a.bearing)):
+            if v:
+                cfg[k] = v
     src_cfg = load_cfg(os.path.dirname(os.path.abspath(src))) if src else {}
     hist = a.hist if a.hist is not None else src_cfg.get("hist", 1)
     priv = a.priv if a.priv is not None else src_cfg.get("priv", False)
     if hist > 1 or priv:
         cfg.update(hist=hist, priv=bool(priv))
+    ovr = os.path.join(out, "cfg_override.json")      # 事先放好的覆寫 (例: 串接中途改軸承規格)
+    if os.path.exists(ovr):
+        with open(ovr, encoding="utf-8") as f:
+            o = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+        cfg.update(o)
+        print("套用 cfg_override.json", o, flush=True)
     with open(os.path.join(out, "env_cfg.json"), "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1)
     print("環境設定", cfg, flush=True)
+    if a.task == "jump" and a.steps >= 1e6 and not a.no_videos:
+        # 訓練過程影片: 背景程式每個 checkpoint 錄一段原地跳 → runs/<name>/videos/ (progress_video.py)
+        src_m = [f"--extra=起點={os.path.abspath(src)}"] if src else []
+        subprocess.Popen([sys.executable, os.path.join(HERE, "progress_video.py"), "--run", out, "--watch"] + src_m,
+                         stdout=open(os.path.join(out, "videos.log"), "a", encoding="utf-8"), stderr=subprocess.STDOUT,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        print("訓練過程影片 →", os.path.join(out, "videos"), flush=True)
 
     venv = BatchedSubprocVecEnv([make_env(i, a.seed * 1000, cfg) for i in range(a.envs)], a.workers)
     venv = VecMonitor(venv)
@@ -281,6 +323,12 @@ def main():
             print("腿探索 std", np.exp(model.policy.log_std.detach().numpy()).round(3), flush=True)
     elif a.resume:
         model = PPO.load(a.resume, env=venv, device="cpu")
+        if a.leg_std:                                # 續訓也能拉高腿的探索 (新限制下要重新找動作)
+            with torch.no_grad():
+                ls = model.policy.log_std
+                for i in (0, 1, 3, 4):
+                    ls[i] = max(float(ls[i]), math.log(a.leg_std))
+            print("腿探索 std", np.exp(model.policy.log_std.detach().numpy()).round(3), flush=True)
         if a_wheel != a_wheel_old:
             rescale_wheel(model, venv, a_wheel_old / a_wheel)
             print(f"輪動作尺度 {a_wheel_old} → {a_wheel} rad/s, 已換算網路輸出與觀測正規化", flush=True)

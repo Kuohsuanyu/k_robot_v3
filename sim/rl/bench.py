@@ -39,12 +39,13 @@ class RLCtrl:
     模型若用 proprio.py 的歷史觀測 / 特權資訊訓練 (env_cfg.json 的 hist / priv), 這裡自己組歷史,
     特權欄位填 0 (actor 會把它們遮掉, 實機一樣這樣部署)。"""
 
-    def __init__(self, path):
+    def __init__(self, path, run_dir=None, vn=None):
+        """run_dir / vn: 載入 checkpoints/ 裡的舊模型時, 指定 env_cfg.json 所在資料夾與對應的 vecnorm 檔"""
         from stable_baselines3 import PPO
         from proprio import N_PRIV, N_PROP, HistBuilder
         self.model = PPO.load(path, device="cpu")
-        rd = os.path.dirname(os.path.abspath(path))
-        vn = os.path.join(rd, "vecnorm.pkl")
+        rd = run_dir or os.path.dirname(os.path.abspath(path))
+        vn = vn or os.path.join(rd, "vecnorm.pkl")
         with open(vn, "rb") as f:
             v = pickle.load(f)
         self.mean, self.var, self.clip = v.obs_rms.mean, v.obs_rms.var, v.clip_obs

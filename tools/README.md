@@ -7,6 +7,8 @@
 | `away_mode.py` | 「我不在電腦前」模式開關（命令列：`python tools/away_mode.py on / off`；`auto on / off` 設定開始訓練時是否自動開啟） |
 | `settings.json` | 工具設定：`auto_away_on_train`（開始訓練時自動開「我不在電腦前」，預設 true）、`auto_min_steps`（低於這個步數的短測試不觸發，預設 100 萬） |
 | `build_docs_pdf.py` | 把 `sim/rl/README.md` + `sim/rl/docs/01–05` 合成 PDF → `docs/report/雙足輪式v1_RL說明文件.pdf` |
+| `showcase.py` | GitHub 首頁「最新進度」展示（每個跳躍階段 GIF + mp4 + 數據）；`--push` 推一次、`--watch` 有新影片 / 評估就自動更新推送 |
+| `make_pack.py` | 交接包（FEA 載荷工況 + STEP、RL 訓練包、報告）→ `工作資料/biped_wheel_v1_pack_<日期>/` + zip |
 | `logs/` | 工具啟動的背景工作 log（不上傳 git） |
 
 ## 控制台
