@@ -45,6 +45,8 @@ class RLCtrl:
         from proprio import N_PRIV, N_PROP, HistBuilder
         self.model = PPO.load(path, device="cpu")
         rd = run_dir or os.path.dirname(os.path.abspath(path))
+        if vn is None and os.path.basename(path).startswith("model_best") and os.path.exists(os.path.join(rd, "vecnorm_best.pkl")):
+            vn = os.path.join(rd, "vecnorm_best.pkl")          # train.py 存的最佳模型配自己的觀測正規化
         vn = vn or os.path.join(rd, "vecnorm.pkl")
         with open(vn, "rb") as f:
             v = pickle.load(f)

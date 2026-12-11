@@ -50,7 +50,7 @@ def record(model, run_dir, vn, label, out_mp4, sub="", mix=False):
     # 預設 = 三次都跳該階段高度 (純 15 cm 跳躍影片, 使用者要求); --mix = 舊的 低 / 中 / 高
     hs = [hr[0], (hr[0] + hr[1]) / 2, hr[1]] if mix else [h_stage] * 3
     t_jump = [75, 175, 275]
-    env = je.JumpEnv(seed=0, stairs=0.0, push=False, randomize=False, visual=True, real=real, tq_cap=cfg.get("tq_cap"))
+    env = je.JumpEnv(seed=0, stairs=0.0, push=False, randomize=False, visual=True, **je.env_kw_from_cfg(cfg))
     brg = hw.bearing_of(cfg)
     CPL_W = float(cfg.get("cpl_soft", hw.BEARINGS[brg]["warn"]))   # 連桿注意線 (依軸承)
     CPL_L = hw.BEARINGS[brg]["lim"]

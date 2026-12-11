@@ -57,6 +57,23 @@ LINK_BEARING = "GE10C"          # 目前選用 (2026-12-11 使用者決定; CAD 
 LINK_BEARING_LEGACY = "HK1012"  # 舊 run 的 env_cfg 沒寫 cpl_soft 時的預設 (3 / 5 / 10 cm 階段用這個)
 KNEE_PIVOT = dict(name="6804-2RS ×2", c0=2 * 2470.0)
 
+# ---------------------------------------------------------------- 過載限制目標 (自動調權重, train.py --lagrange)
+# 每個限制一個乘數: 「回合中出現過載」的比例高於目標就自動加重懲罰, 低於就放鬆。換硬體不用手調權重。
+LAG_TARGET = dict(wheel=0.02,   # 回合內任一 20 ms 單輪力 > WHEEL_FN_PEAK 的比例
+                  coupler=0.05) # 回合內連桿力峰值 > 軸承注意線 的比例 (= 連桿 p95 ≤ 注意線)
+LAG_RANGE = (0.5, 20.0)         # 乘數上下限
+
+# ---------------------------------------------------------------- 膝關節並聯彈簧 (選配, 模擬評估中)
+# 大腿–小腿之間的扭簧 / 氣壓彈簧, 直接幫小腿撐體重 (不經過連桿):
+#   站立時膝扭力 ≈ 42 N·m (額定 75–85 %), 蹲到 −152° ≈ 46 N·m 而連桿槓桿最差 → 彈簧在蹲最深時出力最大, 正好卸掉連桿力。
+# 環境參數 knee_spring = [tau0, ref_deg, mass_kg]: 標稱站姿時的彈簧扭力 N·m、零扭力膝角 (自由長度, 接近伸直限位)、每腿附加質量
+KNEE_SPRING_DEFAULT = [25.0, -40.0, 0.3]
+
+
+def knee_spring_k(tau0, ref_deg, knee_nom_deg):
+    """線性扭簧剛性 N·m/rad: 在標稱膝角出 tau0, 在 ref_deg 為 0"""
+    return float(tau0) / math.radians(float(ref_deg) - float(knee_nom_deg))
+
 
 def bearing_of(cfg):
     """某個 run 的 env_cfg (或 env kwargs) 用的是哪種連桿軸承: link_bearing > 由 cpl_soft 反查 > 舊預設 HK1012"""

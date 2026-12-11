@@ -15,6 +15,12 @@
                致動延遲 0–10 ms、IMU 偏移
 輪子負載: 每步量每輪法向力 (20 ms 平均), 超過 WHEEL_FN_RATED 扣分; info["wheel_fn"], episode_stats fn_peak / fn_over
 測試掛勾 (bench.py 用): force_sched、delay_sub、imu_bias、set_obstacles()
+
+選配 (預設關閉, 開了動作 / 觀測維度不同, 要從舊模型移植 train.py transplant):
+  vimp=True         軟體避震 (變阻抗): 動作多 2 維 = 左 / 右腿 PD 剛性倍率 s (a = −1..0..1 → s = 0.25..1..2;
+                    kd 跟著 √s 保持阻尼比)。RobStride MIT 模式每筆指令本來就帶 kp / kd, 實機可直接照做。
+  knee_spring=[tau0, ref_deg, mass]  膝關節並聯扭簧 (hw.KNEE_SPRING_DEFAULT): 大腿–小腿之間, 標稱站姿出 tau0 N·m,
+                    ref_deg 為零扭力角; 每腿大腿加 mass kg
 """
 import math
 import os
@@ -39,6 +45,7 @@ LEG_KP, LEG_KD = 400.0, 10.0    # 腿 PD (K-Scale K-Bot RS04: kp 150, kd 8.7–2
 WHEEL_KD = 4.0                  # 輪速環 N·m / (rad/s)
 A_LEG, A_WHEEL = 0.5, 12.0      # 動作尺度: 腿 ±0.5 rad, 輪 ±12 rad/s (≈ ±3 m/s)
 VX_MAX, WZ_MAX = 1.0, 1.5
+VIMP_LO, VIMP_HI = 0.25, 2.0    # 變阻抗剛性倍率範圍 (腿 kp 100–800 N·m/rad)
 EP_LEN = 1000                   # 20 s
 CMD_PERIOD = 250                # 每 5 s 換指令
 # 追蹤獎勵寬度 σ² (第一階段 0.08 / 0.15 太寬: 0.2 m/s 誤差仍拿 60% 分, 策略變懶、靜止會漂;
@@ -123,8 +130,11 @@ class BipedWheelEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(self, seed=None, randomize=True, cmd=None, push=True, visual=False, terrain=False, hard=False,
-                 a_wheel=A_WHEEL, scene_hook=None):
+                 a_wheel=A_WHEEL, scene_hook=None, vimp=False, knee_spring=None):
         self.m = _load(visual, terrain, scene_hook)
+        self.vimp = bool(vimp)
+        self.knee_spring = list(knee_spring) if knee_spring else None
+        self.kp_scale = np.ones(2)   # 變阻抗: 目前左 / 右腿剛性倍率
         self.a_wheel = a_wheel       # 輪動作尺度 rad/s (v2/v3 = 12; v4 起 24, 輪扭力才用得到 RS03 的 60 N·m)
         self.terrain, self.hard = terrain, hard
         # 測試掛勾
@@ -162,6 +172,9 @@ class BipedWheelEnv(gym.Env):
         self.gyro_adr = m.sensor_adr[m.sensor("imu_gyro").id]
         self.base_mass0 = m.body_mass[m.body("base_link").id]
         self.floor_fric0 = m.geom_friction[self.floor].copy()
+        if self.knee_spring and len(self.knee_spring) > 2 and self.knee_spring[2]:
+            for side in ("L", "R"):                  # 彈簧附加質量先加 (站姿輪位要算進重心)
+                m.body_mass[m.body("thigh_" + side).id] += self.knee_spring[2]
         # 標稱站姿: 輪軸放在重心正下方 (跟 LQR 輪位排程同一個做法)
         xw = 0.0
         for _ in range(6):
@@ -171,12 +184,26 @@ class BipedWheelEnv(gym.Env):
         self.xw0 = xw
         hip, knee = leg_ik(H_NOM, xw)
         self.q0 = np.array([hip, hip + knee, hip, hip + knee])     # 髖馬達角, 膝馬達角 (左, 右)
+        self.leg_act = [self.act_id[i] for i in (0, 1, 3, 4)]
+        if self.knee_spring:
+            self._apply_knee_spring(knee)
         # 觀測: 重力投影3 + 陀螺3 + 腿角4 + 腿速4 + 輪速2 + 上次動作6 + 指令2 + 前進速度估計1 + 速度誤差積分1
         # (後兩項實機可由輪速里程計 + IMU 算出; 沒有它們策略無法消除穩態速度誤差, 靜止會漂)
         nobs = 3 + 3 + 4 + 4 + 2 + 6 + 2 + 2
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, (nobs,), np.float32)
-        self.action_space = gym.spaces.Box(-1.0, 1.0, (6,), np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, (8 if self.vimp else 6,), np.float32)
 
+    def _apply_knee_spring(self, knee_nom):
+        """膝關節並聯扭簧: MuJoCo 關節彈簧 τ = −k (q − ref), 在標稱膝角 knee_nom (rad) 出 tau0"""
+        import hw
+        tau0, ref_deg = self.knee_spring[0], self.knee_spring[1]
+        k = hw.knee_spring_k(tau0, ref_deg, math.degrees(knee_nom))
+        m = self.m
+        for side in ("L", "R"):
+            j = m.joint("knee_" + side).id
+            m.jnt_stiffness[j] = k
+            m.qpos_spring[m.jnt_qposadr[j]] = math.radians(ref_deg)
+        self.knee_spring_k = k
     # ------------------------------------------------------------------ 狀態
     def _motor_state(self):
         qj = self.d.qpos[self.qi]
@@ -195,7 +222,7 @@ class BipedWheelEnv(gym.Env):
         gyro = d.sensordata[self.gyro_adr:self.gyro_adr + 3].copy()
         q, v, wv = self._motor_state()
         vx = self._heading_vel()[0]
-        o = np.concatenate([g, gyro * 0.25, (q - self.q0), v * 0.1, wv * 0.05, self.last_a,
+        o = np.concatenate([g, gyro * 0.25, (q - self.q0), v * 0.1, wv * 0.05, self.last_a[:6],
                             [self.cmd[0] / VX_MAX, self.cmd[1] / WZ_MAX, vx, self.x_err / X_ERR_MAX]])
         if self.randomize:
             noise = np.concatenate([np.full(3, 0.03), np.full(3, 0.05), np.full(4, 0.01), np.full(4, 0.05),
@@ -390,8 +417,9 @@ class BipedWheelEnv(gym.Env):
         self.t = 0
         self.x_err = 0.0
         self.last_tau = np.zeros(6)
-        self.last_a = np.zeros(6)
-        self.last_last_a = np.zeros(6)
+        self.last_a = np.zeros(self.action_space.shape[0])
+        self.last_last_a = np.zeros(self.action_space.shape[0])
+        self.kp_scale = np.ones(2)
         self.next_push = rng.integers(100, 250) if self.hard else rng.integers(200, 400)
         self._sample_cmd()
         self.stats = dict(i_leg_peak=np.zeros(2), i_leg_sum=np.zeros(2), n=0, fn_peak=0.0, fn_over=0)
@@ -407,6 +435,16 @@ class BipedWheelEnv(gym.Env):
         new_ctrl = target[[0, 1, 4, 2, 3, 5]]
         old_ctrl = d.ctrl[self.act_id].copy()
         self._update_torque_limits()
+        if self.vimp:
+            # 變阻抗: a = −1..0..1 → s = VIMP_LO..1..VIMP_HI (兩段指數, a = 0 時跟原本 PD 完全相同)
+            av = a[6:8]
+            s = np.where(av < 0, VIMP_LO ** (-av), VIMP_HI ** av)
+            self.kp_scale = s
+            for leg in (0, 1):
+                for ai in self.leg_act[2 * leg:2 * leg + 2]:
+                    m.actuator_gainprm[ai, 0] = self.kp * s[leg]
+                    m.actuator_biasprm[ai, 1] = -self.kp * s[leg]
+                    m.actuator_biasprm[ai, 2] = -self.kd * math.sqrt(s[leg])
         # 持續推力 (作用點在機身重心上方, 會同時產生力矩)
         d.xfrc_applied[self.base_id] = 0.0
         for t0, t1, F, dz in self.force_sched:
@@ -510,7 +548,7 @@ class BipedWheelEnv(gym.Env):
         self.stats["fn_peak"] = max(self.stats["fn_peak"], float(fn.max()))
         self.stats["fn_over"] += int(fn.max() > WHEEL_FN_PEAK)
         info = dict(wheel_fn=fn, rew=rew, vx=vx, wz=wz, cmd=self.cmd.copy(), tau=tau_m, p_bus=p_bus, i_leg=i_leg,
-                    i_leg_peak=ileg_peak, i_phase=np.abs(tau_m) / mm._KT, h=h)
+                    i_leg_peak=ileg_peak, i_phase=np.abs(tau_m) / mm._KT, h=h, kp_scale=self.kp_scale.copy())
         if fell or trunc:
             info["episode_stats"] = dict(i_leg_peak=self.stats["i_leg_peak"].copy(),
                                          i_leg_mean=self.stats["i_leg_sum"] / max(1, self.stats["n"]),

@@ -62,7 +62,8 @@ MuJoCo（CPU）+ gymnasium + stable-baselines3 PPO。本機沒有 NVIDIA GPU，�
 | `record.py` | 錄策略軌跡 + 地形 / 台階 / 事件給 Blender 渲染 |
 | `expert.py` | LQR 示範控制器（`sim/mujoco` 的 LQR）轉成環境動作空間 |
 | `bc_pretrain.py` | 行為複製 + DAgger：`--task walk` 用 LQR 示範、`--task jump` 用跳躍示範（從 rl_v1_walk 暖啟動） |
-| `train.py` | PPO 訓練（從零、從 BC 微調、續訓、或移植到不同觀測維度的新任務） |
+| `train.py` | PPO 訓練（從零、從 BC 微調、續訓、或移植到不同觀測 / 動作維度的新任務）；選配 `--vimp` 軟體避震、`--lagrange` 過載自動調權重、`--knee-spring` 膝並聯彈簧；跳躍任務自動存 `model_best` |
+| `ablation.py` | 25 cm 對照實驗：基準 / 軟體避震 + 自動調權重 / 再加膝彈簧（見 docs/06 §5b） |
 | `vec_env.py` | 一個子行程跑多個環境的 VecEnv（Windows 行程間通訊延遲大，批次傳比較快） |
 | `evaluate.py` | 固定指令序列評估：速度追蹤、扭力、相電流、每腿母線電流 → 圖 + CSV + JSON + 影片（`--expert` 改跑 LQR） |
 | `compare.py` | LQR vs RL 逐段比較（穩定時間、穩態誤差、耗能、電流）+ 疊圖 + 左右並排影片 |

@@ -9,7 +9,14 @@
     python train.py --name rl_v3_terrain --task terrain --hist 10 --priv --resume runs/rl_v2_jump/model_last.zip
         (架構升級, 見 proprio.py: actor 多看 9 幀歷史本體感測, critic 另外看 19 維特權資訊; 同樣補 0 移植)
 
+    python train.py --name exp_jump_vimp --task jump --real --resume runs/exp_jump_20cm/model_last.zip \
+        --vimp --lagrange --knee-spring 25 -40 0.3 ...
+        (選配: --vimp 軟體避震 (動作 6 → 8, 觀測 +2, 補 0 移植行為不變)、--lagrange 過載懲罰自動調權重、
+         --knee-spring 膝關節並聯扭簧 tau0 N·m / 零扭力角 / 每腿質量)
+
 輸出 runs/<name>/: model_last.zip、vecnorm.pkl、checkpoints/、progress.csv (每輪 rollout 的獎勵分項、電流、跌倒率)
+         model_best.zip + vecnorm_best.pkl + best.json (跳躍任務: 依訓練統計挑「不過載裡頂點誤差最小」的那一版)
+         lagrange.json (--lagrange: 目前乘數, 續訓會接著用)
 """
 import autoaway  # 開始正式訓練時自動判斷是否開「我不在電腦前」
 import argparse
@@ -79,8 +86,11 @@ def transplant(src_path, venv, model_kw, seed, policy="MlpPolicy"):
         if sd_new[k].shape == v.shape:
             sd_new[k] = v.clone()
         else:
+            # 觀測變多 → 第一層多出的輸入欄補 0; 動作變多 (vimp) → 輸出層多出的列補 0 (平均動作 0 = 標稱剛性)
             w = torch.zeros_like(sd_new[k])
-            w[:, :v.shape[1]] = v
+            w[tuple(slice(0, n) for n in v.shape)] = v
+            if k == "log_std":
+                w[v.shape[0]:] = math.log(0.3)       # 新動作的探索標準差
             sd_new[k] = w
     model.policy.load_state_dict(sd_new)
     with open(os.path.join(os.path.dirname(os.path.abspath(src_path)), "vecnorm.pkl"), "rb") as f:
@@ -109,8 +119,13 @@ def rescale_wheel(model, venv, k):
 
 
 class LogCB(BaseCallback):
-    def __init__(self, out, save_every, warmup=0, append=False):
+    def __init__(self, out, save_every, warmup=0, append=False, lagrange=None):
         super().__init__()
+        # 過載限制自動調權重: lagrange = 起始乘數 dict (None = 關閉)
+        self.lag = dict(lagrange) if lagrange else None
+        self.rate_ema = {}
+        # 最佳模型: 平滑後的訓練統計 (EMA), 「不過載」的版本裡頂點誤差最小者
+        self.ema, self.best, self.n_eval = {}, None, 0
         self.warmup, self.n_roll = warmup, 0
         self.out, self.save_every = out, save_every
         self.rows, self.ep, self.t0 = [], [], time.time()
@@ -178,12 +193,18 @@ class LogCB(BaseCallback):
         if rp:                                       # 實機模式: 回合內腿扭力 / 連桿力峰值的 p95
             row["tau_leg_p95"] = float(np.percentile([e["tau_leg_peak"] for e in rp], 95))
             row["coupler_p95"] = float(np.percentile([e["coupler_peak"] for e in rp], 95))
+        co = [e for e in self.ep if "cpl_over" in e]
+        if co:
+            row["coupler_over_rate"] = float(np.mean([e["cpl_over"] for e in co]))
+        if self.lag is not None:
+            self._update_lagrange(row)
         for k, v in self.rsum.items():
             row["r_" + k] = v / max(1, self.nstep)
+        self._check_best(row)
         if self.w is None:
             # 欄位以第一列為準; 之後才出現的選用欄位略過 (extrasaction), 缺的留空 → CSV 不會中途報錯
             opt = ["wheel_fn_p95", "wheel_over_rate", "terrain_level", "jumps_per_ep", "jump_err_cm",
-                   "tau_leg_p95", "coupler_p95"]
+                   "tau_leg_p95", "coupler_p95", "coupler_over_rate", "lam_wheel", "lam_coupler"]
             keys = list(row.keys())
             keys = keys[:6] + [k for k in opt if k not in keys[:6]] + [k for k in keys[6:] if k not in opt]
             self.w = csv.DictWriter(self.f, fieldnames=keys, extrasaction="ignore", restval="")
@@ -198,8 +219,61 @@ class LogCB(BaseCallback):
                  if "jumps_per_ep" in row else "")
               + (f"  輪力 p95 {row['wheel_fn_p95']:.0f} N 過載 {row['wheel_over_rate']:.2f}" if "wheel_fn_p95" in row else "")
               + (f"  腿扭力 p95 {row['tau_leg_p95']:.0f} N·m 連桿 p95 {row['coupler_p95']:.0f} N" if "tau_leg_p95" in row else "")
-              + (f"  地形等級 平均 {row['terrain_level']:.2f}" if "terrain_level" in row else ""), flush=True)
+              + (f"  地形等級 平均 {row['terrain_level']:.2f}" if "terrain_level" in row else "")
+              + (f"  乘數 輪 {row['lam_wheel']:.2f} 連桿 {row['lam_coupler']:.2f}" if "lam_wheel" in row else ""), flush=True)
         self.ep, self.rsum, self.nstep = [], {}, 0
+
+    # ---------------------------------------------------------------- 過載限制自動調權重
+    LAG_ETA, LAG_EMA = 0.04, 0.3
+
+    def _update_lagrange(self, row):
+        """過載比例 (EMA 平滑) 高於目標 → 乘數 ×exp(+), 低於 → 慢慢放鬆; 推給所有環境並存 lagrange.json"""
+        import hw
+        rates = dict(wheel=row.get("wheel_over_rate"), coupler=row.get("coupler_over_rate"))
+        for k, r in rates.items():
+            if r is None or k not in self.lag:
+                continue
+            e = self.rate_ema.get(k, r)
+            e += self.LAG_EMA * (r - e)
+            self.rate_ema[k] = e
+            tgt = hw.LAG_TARGET[k]
+            step = float(np.clip(self.LAG_ETA * (e - tgt) / tgt, -0.05, 0.15))   # 每輪最多 ×1.16 / ÷1.05 (回合少時比例很吵)
+            self.lag[k] = float(np.clip(self.lag[k] * math.exp(step), *hw.LAG_RANGE))
+        self.training_env.env_method("set_lagrange", self.lag)
+        row["lam_wheel"], row["lam_coupler"] = self.lag.get("wheel", 1.0), self.lag.get("coupler", 1.0)
+        with open(os.path.join(self.out, "lagrange.json"), "w", encoding="utf-8") as f:
+            json.dump(dict(lag=self.lag, rate_ema=self.rate_ema, steps=self.num_timesteps), f, indent=1)
+
+    def _on_training_end(self):
+        if self.lag is not None:
+            self.training_env.env_method("set_lagrange", self.lag)
+
+    # ---------------------------------------------------------------- 最佳模型
+    BEST_MIN_ROLL = 10            # 前幾輪不選 (EMA 還沒穩、暖機中)
+
+    def _check_best(self, row):
+        """跳躍任務: 跌倒 ≤ 2 %、輪力 / 連桿過載比例 ≤ 目標 (hw.LAG_TARGET) 的版本裡, 平滑後頂點誤差最小者存成 model_best。
+        都還不合格時, 存「過載超標最少」的版本 (feasible = False)。"""
+        if "jump_err_cm" not in row or not np.isfinite(row["jump_err_cm"]) or row.get("jumps_per_ep", 0) < 1:
+            return
+        import hw
+        for k in ("fall_rate", "jump_err_cm", "wheel_over_rate", "coupler_over_rate"):
+            if k in row and np.isfinite(row[k]):
+                self.ema[k] = row[k] if k not in self.ema else self.ema[k] + 0.3 * (row[k] - self.ema[k])
+        self.n_eval += 1
+        if self.n_eval < self.BEST_MIN_ROLL:
+            return
+        ex = max(0.0, self.ema["fall_rate"] - 0.02) * 5 \
+            + max(0.0, self.ema.get("wheel_over_rate", 0.0) - hw.LAG_TARGET["wheel"]) \
+            + max(0.0, self.ema.get("coupler_over_rate", 0.0) - hw.LAG_TARGET["coupler"])
+        key = (ex <= 0.0, -ex, -self.ema["jump_err_cm"])
+        if self.best is None or key > self.best:
+            self.best = key
+            self.model.save(os.path.join(self.out, "model_best"))
+            self.training_env.save(os.path.join(self.out, "vecnorm_best.pkl"))
+            with open(os.path.join(self.out, "best.json"), "w", encoding="utf-8") as f:
+                json.dump(dict(steps=self.num_timesteps, feasible=bool(ex <= 0.0), excess=round(ex, 4),
+                               ema={k: round(v, 4) for k, v in self.ema.items()}), f, indent=1)
 
 
 def main():
@@ -231,6 +305,10 @@ def main():
     ap.add_argument("--hist", type=int, default=None, help="actor 觀測加上過去 K−1 幀本體感測 (proprio.py; 預設沿用來源模型)")
     ap.add_argument("--priv", action="store_true", default=None, help="critic 另外看特權資訊 (非對稱 actor-critic)")
     ap.add_argument("--leg-std", type=float, default=None, help="移植時把腿動作的探索標準差至少拉到這個值 (例如 0.3)")
+    ap.add_argument("--vimp", action="store_true", default=None, help="軟體避震: 策略多輸出左 / 右腿剛性倍率 (動作 6 → 8)")
+    ap.add_argument("--lagrange", action="store_true", default=None, help="輪力 / 連桿過載懲罰自動調權重 (目標 hw.LAG_TARGET)")
+    ap.add_argument("--knee-spring", type=float, nargs="+", default=None,
+                    help="膝關節並聯扭簧: tau0 N·m (標稱站姿) ref 度 (零扭力角) [每腿質量 kg], 例: 25 -40 0.3")
     a = ap.parse_args()
     autoaway.on_train_start(f"train.py --name {a.name}", steps=a.steps)   # 正式訓練 → 自動開「我不在電腦前」
     out = os.path.join(HERE, "runs", a.name)
@@ -261,6 +339,11 @@ def main():
             if v:
                 cfg[k] = v
     src_cfg = load_cfg(os.path.dirname(os.path.abspath(src))) if src else {}
+    # 選配沿用來源模型 (vimp 改變動作維度, 一定要跟來源一致或明確開啟); lagrange / 彈簧也沿用
+    for k, v in (("vimp", a.vimp), ("lagrange", a.lagrange), ("knee_spring", a.knee_spring)):
+        v = v if v is not None else src_cfg.get(k)
+        if v and cfg.get("task") in ("jump", "terrain"):
+            cfg[k] = v
     hist = a.hist if a.hist is not None else src_cfg.get("hist", 1)
     priv = a.priv if a.priv is not None else src_cfg.get("priv", False)
     if hist > 1 or priv:
@@ -288,7 +371,11 @@ def main():
     src_vn = os.path.join(os.path.dirname(os.path.abspath(src)), "vecnorm.pkl") if src else None
     n_obs = venv.observation_space.shape[0]
     pol, pol_kw = policy_spec(cfg, n_obs)
-    n_src = PPO.load(src, device="cpu").observation_space.shape[0] if src else n_obs
+    _src_m = PPO.load(src, device="cpu") if src else None
+    n_src = _src_m.observation_space.shape[0] if src else n_obs
+    if src and _src_m.action_space.shape != venv.action_space.shape and n_src == n_obs:
+        raise SystemExit("動作維度跟來源模型不同但觀測相同, 無法移植 (檢查 --vimp)")
+    del _src_m
     if src and n_src == n_obs and os.path.exists(src_vn) and not os.path.exists(vn_path):
         import shutil
         shutil.copy(src_vn, vn_path)                 # 續訓: 沿用來源的觀測正規化
@@ -350,8 +437,18 @@ def main():
                                        activation_fn=torch.nn.ELU, log_std_init=-1.0, **pol_kw),
                     seed=a.seed, device="cpu", verbose=0)
     fresh = a.resume is None or n_src != n_obs
+    lag0 = None
+    if cfg.get("lagrange"):
+        lag0 = dict(wheel=1.0, coupler=1.0)
+        for d_ in (out, os.path.dirname(os.path.abspath(src)) if src else None):     # 續訓 / 接續來源的乘數
+            p_ = os.path.join(d_, "lagrange.json") if d_ else None
+            if p_ and os.path.exists(p_):
+                lag0.update(json.load(open(p_, encoding="utf-8"))["lag"])
+                print("過載乘數接續", p_, lag0, flush=True)
+                break
+        venv.env_method("set_lagrange", lag0)
     cb = LogCB(out, save_every=1_000_000, warmup=a.warmup if a.warmup is not None else (15 if a.init or n_src != n_obs else 0),
-               append=not fresh)
+               append=not fresh, lagrange=lag0)
     model.learn(total_timesteps=int(a.steps), callback=cb, reset_num_timesteps=fresh)
     model.save(os.path.join(out, "model_last"))
     venv.save(vn_path)

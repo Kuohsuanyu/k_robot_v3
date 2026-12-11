@@ -8,7 +8,8 @@
   - 平常運轉在額定內: 每顆馬達扭力平方做 10 s 指數平均 (≈ 繞組溫升的代理), RMS 超過額定就罰 (thermal)
   - 跳躍時母線電流一定超過 15 A 保險絲 → 不罰 (i_peak 移除), 但照樣記錄給分電板選型
 
-觀測 = 走路環境 26 維 + [h_cmd / H_CMD_MAX, 跳躍窗口進度 0–1]
+觀測 = 走路環境 26 維 + [h_cmd / H_CMD_MAX, 跳躍窗口進度 0–1] (+ vimp 時上一個剛性動作 2 維, 放最後才能補 0 移植)
+lagrange=True: 輪力 / 連桿力懲罰各乘一個乘數 self.lag (train.py 每輪 rollout 依過載比例自動調, 目標 hw.LAG_TARGET)
 stairs (機率): 該回合在機器人正前方擺 1–4 階台階, 往前開, 輪子接近踢面時自動下跳躍指令 (模擬台階偵測)。
 """
 import math
@@ -54,7 +55,7 @@ W_WHEEL_JUMP = 4.0                     # 跳躍窗口內輪力過載懲罰 × 4 
 
 class JumpEnv(be.BipedWheelEnv):
     def __init__(self, seed=None, stairs=0.0, push=True, a_wheel=24.0, randomize=True, visual=False, real=False,
-                 inplace=None, tq_cap=None, h_range=None, cpl_soft=None, link_bearing=None, **kw):
+                 inplace=None, tq_cap=None, h_range=None, cpl_soft=None, link_bearing=None, lagrange=False, **kw):
         self.p_stairs = float(stairs)
         self.real = bool(real)                      # 實機可實現限制 (扭力 / 連桿 / 蹲深 / 落地)
         self.inplace = self.real if inplace is None else bool(inplace)   # 只練原地跳 (速度指令 = 0)
@@ -63,6 +64,8 @@ class JumpEnv(be.BipedWheelEnv):
         # 連桿力軟上限 N (超過平方懲罰): cpl_soft 直接給 > link_bearing (hw.BEARINGS) > 預設 HK1012
         self.link_bearing = link_bearing or (None if cpl_soft is not None else hw.LINK_BEARING_LEGACY)
         self.cpl_soft = float(cpl_soft) if cpl_soft is not None else (hw.BEARINGS[link_bearing]["warn"] if link_bearing else CPL_SOFT)
+        self.lagrange = bool(lagrange)
+        self.lag = dict(wheel=1.0, coupler=1.0)    # 過載懲罰乘數 (lagrange=True 時由訓練程式更新)
         self.h_range = tuple(h_range) if h_range is not None else (REAL_H if self.real else (H_CMD_MIN, H_CMD_MAX))
         self._jump_reset_state()
         super().__init__(seed=seed, randomize=randomize, push=push, visual=visual, terrain=self.p_stairs > 0,
@@ -71,12 +74,17 @@ class JumpEnv(be.BipedWheelEnv):
         m = self.m
         n0 = self.observation_space.shape[0]
         import gymnasium as gym
-        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (n0 + 2,), np.float32)
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (n0 + 2 + (2 if self.vimp else 0),), np.float32)
         self.wheel_body = [m.body("wheel_L").id, m.body("wheel_R").id]
         self.wheel_geoms = {g for g in range(m.ngeom) if m.geom_bodyid[g] in self.wheel_body}
         self.r_wheel = float(max(m.geom_size[g, 0] for g in self.wheel_geoms if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_CYLINDER))
         self.trigger_fn = None          # 測試用: fn(env) -> h_cmd 或 None (取代隨機觸發)
         self.knee_qadr = [m.jnt_qposadr[m.joint(n).id] for n in ("knee_L", "knee_R")]
+
+    def set_lagrange(self, lag):
+        """訓練程式 (train.py LagrangeCB) 每輪 rollout 呼叫: 更新過載懲罰乘數"""
+        self.lag.update({k: float(v) for k, v in lag.items()})
+        return True
 
     def _update_torque_limits(self):
         super()._update_torque_limits()
@@ -167,7 +175,8 @@ class JumpEnv(be.BipedWheelEnv):
         o = super()._obs()
         ph = (self.j_t / WIN) if self.j_t >= 0 else 0.0
         hc = (self.h_cmd / H_CMD_MAX) if self.j_t >= 0 else 0.0
-        return np.concatenate([o, [hc, ph]]).astype(np.float32)
+        extra = self.last_a[6:8] if self.vimp else []
+        return np.concatenate([o, [hc, ph], extra]).astype(np.float32)
 
     def _clearance(self):
         z = []
@@ -275,6 +284,9 @@ class JumpEnv(be.BipedWheelEnv):
             f_cpl = np.abs(tau[[1, 4]]) / (R_CRANK * np.maximum(np.abs(np.sin(np.radians(knee + PSI0_DEG))), 0.05))
             rew["tq_peak"] = -W_TQ_PEAK * float(np.sum((np.maximum(tl - TQ_SOFT, 0.0) / 10.0) ** 2))
             rew["coupler"] = -W_CPL * float(np.sum((np.maximum(f_cpl - self.cpl_soft, 0.0) / 200.0) ** 2))
+            if self.lagrange:
+                rew["coupler"] *= self.lag["coupler"]
+                rew["wheel_load"] *= self.lag["wheel"]
             rew["crouch"] = -W_CROUCH * float(np.sum((np.maximum(KNEE_MIN_DEG - knee, 0.0) / 5.0) ** 2))
             self.real_pk = np.maximum(self.real_pk, [tl.max(), f_cpl.max(), info["wheel_fn"].max()])
             info["real_pk"] = self.real_pk
@@ -287,7 +299,14 @@ class JumpEnv(be.BipedWheelEnv):
             info["episode_stats"]["jump_err"] = float(np.mean([abs(j["c_max"] - j["h_cmd"]) for j in js])) if js else float("nan")
             if self.real:
                 info["episode_stats"]["tau_leg_peak"], info["episode_stats"]["coupler_peak"] = map(float, self.real_pk[:2])
+                info["episode_stats"]["cpl_over"] = bool(self.real_pk[1] > self.cpl_soft)
         return self._obs(), float(r), term, trunc, info
+
+
+def env_kw_from_cfg(cfg):
+    """runs/<name>/env_cfg.json → 評估 / 錄影要用的 JumpEnv 參數 (硬體 / 限制 / 動作空間相關; 訓練專用的不帶)"""
+    keys = ("real", "tq_cap", "cpl_soft", "link_bearing", "vimp", "knee_spring")
+    return {k: cfg[k] for k in keys if cfg.get(k) is not None}
 
 
 if __name__ == "__main__":

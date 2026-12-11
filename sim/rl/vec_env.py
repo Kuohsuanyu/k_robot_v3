@@ -28,6 +28,11 @@ def _worker(remote, blob):
             break
         elif cmd == "spaces":
             remote.send((envs[0].observation_space, envs[0].action_space))
+        elif cmd == "call":              # env_method: 呼叫每個環境 (最內層) 的方法, 例如 set_lagrange
+            name, args, kw = data
+            remote.send([getattr(e.unwrapped, name)(*args, **kw) for e in envs])
+        elif cmd == "getattr":
+            remote.send([getattr(e.unwrapped, data, None) for e in envs])
 
 
 class BatchedSubprocVecEnv(VecEnv):
@@ -68,13 +73,18 @@ class BatchedSubprocVecEnv(VecEnv):
             p.join()
 
     def get_attr(self, name, indices=None):
-        return [None] * self.n
+        for r in self.remotes:
+            r.send(("getattr", name))
+        return [x for r in self.remotes for x in r.recv()]
 
     def set_attr(self, name, value, indices=None):
         pass
 
     def env_method(self, name, *args, indices=None, **kw):
-        return [None] * self.n
+        """對所有環境呼叫方法 (indices 不支援, 一律全部)"""
+        for r in self.remotes:
+            r.send(("call", (name, args, kw)))
+        return [x for r in self.remotes for x in r.recv()]
 
     def env_is_wrapped(self, wrapper_class, indices=None):
         return [False] * self.n

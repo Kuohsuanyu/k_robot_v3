@@ -138,7 +138,8 @@ class TerrainEnv(je.JumpEnv):
         hip, knee = leg_ik(H_DOCKED, self.xw0)
         q_dock = np.array([hip, hip + knee, hip, hip + knee])
         a_leg = np.clip((q_dock - self.q0) / be.A_LEG, -1, 1)
-        self.last_a = np.array([a_leg[0], a_leg[1], 0.0, a_leg[2], a_leg[3], 0.0])
+        self.last_a = np.concatenate([[a_leg[0], a_leg[1], 0.0, a_leg[2], a_leg[3], 0.0],
+                                      np.zeros(self.action_space.shape[0] - 6)])   # vimp: 剛性動作 0 = 標稱
         self.last_last_a = self.last_a.copy()
         d.ctrl[self.act_id] = np.concatenate([q_dock, [0.0, 0.0]])[[0, 1, 4, 2, 3, 5]]
         mujoco.mj_forward(m, d)

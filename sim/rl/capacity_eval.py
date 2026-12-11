@@ -134,8 +134,9 @@ def main():
     env_kw = {}
     if a.ctrl != "jump_expert":                       # 用該模型訓練時的實機限制 (扭力上限) 評估
         import biped_env as be
+        from jump_env import env_kw_from_cfg as je_kw
         c = be.load_cfg(os.path.dirname(os.path.abspath(a.ctrl)))
-        env_kw = {k: c[k] for k in ("real", "tq_cap", "cpl_soft", "link_bearing") if c.get(k) is not None}
+        env_kw = je_kw(c)
         if env_kw:
             print("評估環境", env_kw)
     rows = []

@@ -49,12 +49,15 @@ def main():
     import mujoco
     import mujoco.viewer
     import bench
+    import biped_env as be
+    import jump_env as je
+    hw_kw = {k: v for k, v in je.env_kw_from_cfg(be.load_cfg(os.path.dirname(os.path.abspath(a.model)))).items()
+             if k in ("vimp", "knee_spring")}          # 動作空間 / 硬體選配跟模型一致
     if a.terrain:
         from terrain_env import TerrainEnv
-        env = TerrainEnv(seed=0, push=False, randomize=False, visual=True, auto_jump=True, jump_rate=0.0)
+        env = TerrainEnv(seed=0, push=False, randomize=False, visual=True, auto_jump=True, jump_rate=0.0, **hw_kw)
     else:
-        import jump_env as je
-        env = je.JumpEnv(seed=0, push=False, randomize=False, visual=True, inplace=False)
+        env = je.JumpEnv(seed=0, push=False, randomize=False, visual=True, inplace=False, **hw_kw)
     obs, _ = env.reset(seed=0)
     ctrl = bench.RLCtrl(a.model)
     ctrl.reset(env)
