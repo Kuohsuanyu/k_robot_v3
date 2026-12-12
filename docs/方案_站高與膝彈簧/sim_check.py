@@ -17,6 +17,7 @@ from load_model import load  # noqa: E402
 import wip_ctrl as W  # noqa: E402
 
 K_SPRINGS = (10.9, 12.6)   # N·m/rad (study.py: 站高 734 補償 65% / 75%)
+SPRING_KG = 0.75           # 每腿扭簧 (線徑 7, k 10.9 約 0.67 kg, study.py 第 3 節) + 夾環, 加在大腿 (Codex 審查 a332)
 
 
 def run(h, k_spring, T=4.0):
@@ -26,7 +27,9 @@ def run(h, k_spring, T=4.0):
             j = m.joint("knee_" + s).id
             m.jnt_stiffness[j] = k_spring
             m.qpos_spring[m.jnt_qposadr[j]] = 0.0
+            m.body_mass[m.body("thigh_" + s).id] += SPRING_KG
     d = mujoco.MjData(m)
+    mujoco.mj_setConst(m, d)    # 改了質量 → 重算衍生常數
     r = W.Robot.__new__(W.Robot)
     r.m, r.d = m, d
     r.gs = W.GainSchedule(m, np.linspace(0.395, 0.82, 18))
@@ -51,7 +54,7 @@ def run(h, k_spring, T=4.0):
 
 
 def main():
-    print(f"timestep {load(visual=False).opt.timestep}, 彈簧 k = {K_SPRINGS} N·m/rad (零點 0°)")
+    print(f"timestep {load(visual=False).opt.timestep}, 彈簧 k = {K_SPRINGS} N·m/rad (零點 0°), 有彈簧時每腿大腿 +{SPRING_KG} kg")
     print("| 髖高 mm | 彈簧 | 髖 L/R N·m | 膝 L/R N·m | 最大 % 額定 | 實際髖高 mm | 機身傾角 ° |")
     print("|---|---|---|---|---|---|---|")
     for h in (0.431, 0.550, 0.588, 0.650, 0.700, 0.734, 0.780):

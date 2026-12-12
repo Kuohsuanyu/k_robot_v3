@@ -114,9 +114,10 @@ def main():
     print(f"對照: 現行模擬預設彈簧 25 N·m@-117°, 零點 -40° → k = {k_old:.1f} N·m/rad;"
           f" 在 -60° 只出 {k_old*math.radians(20):.1f} N·m (站高時幾乎沒作用), -152° 出 {k_old*math.radians(112):.1f} N·m\n")
 
-    print("## 3. 彈簧實作尺寸估算 (k = 站高 734 補償 75%)\n")
     d = 0.734 - R_TIRE
-    k = 0.75 * tau_static(d) / math.radians(-q_of_d(d))
+    k75 = 0.75 * tau_static(d) / math.radians(-q_of_d(d))
+    k = 0.65 * tau_static(d) / math.radians(-q_of_d(d))     # 建議值 (Codex 審查 a332: 摘要數字要用同一根彈簧)
+    print(f"## 3. 彈簧實作尺寸估算 (建議 k = 站高 734 補償 65% = {k:.1f} N·m/rad)\n")
     E = 0.5 * k * math.radians(-Q_MIN) ** 2
     tq_max = k * math.radians(-Q_MIN)
     # 同軸扭簧 (SWP-B, 容許彎應力 1100 MPa, Ki 1.1, D/d ≈ 6.5)
@@ -131,15 +132,31 @@ def main():
         print(f"- 直線彈簧, 有效力臂 {r*1000:.0f} mm: 最大力 {tq_max/r:.0f} N, 全行程 {r*math.radians(-Q_MIN)*1000:.0f} mm, 線性剛性 {k/r**2/1000:.1f} N/mm")
     print(f"- 儲能 {E:.0f} J/腿 → 壓縮彈簧鋼最少 ≈ {E/1.55e6*7.85e6/1000:.2f} kg, 扭簧鋼最少 ≈ {E/0.73e6*7.85e6/1000:.2f} kg (能量密度 τ²/4G vs σ²/8E)\n")
 
-    print("## 4. 連桿力 (同一次落地需要的總支撐扭力, 有彈簧時馬達只出差額; 彈簧直接作用在膝軸, 不經連桿)\n")
-    print("| 膝角 ° | φ ° | 需要總扭力 | 彈簧 | 馬達 | 連桿力 R55 / R70 N | 無彈簧連桿力 R55 / R70 N |")
-    print("|---|---|---|---|---|---|---|")
-    for q, need in ((-83, 24.2), (-120, 60.0), (-140, 60.0), (-152, 60.0)):
-        phi = q + PSI0
-        ts = k * math.radians(-q)
-        mot = need - ts
-        f = lambda t, rc: abs(t) / (rc * abs(math.sin(math.radians(phi))))
-        print(f"| {q} | {phi:.1f} | {need:.1f} | {ts:.1f} | {mot:.1f} | {f(mot,0.055):.0f} / {f(mot,0.070):.0f} | {f(need,0.055):.0f} / {f(need,0.070):.0f} |")
+    print("## 4. 連桿力 (固定膝角 + 固定總需求扭力的靜態估算; 有彈簧時馬達只出差額; 彈簧直接作用在膝軸, 不經連桿)\n")
+    print("⚠ 這是固定角度、固定總扭力的比較, 不是落地動態峰值 (動態要等重練後的落地模擬)。\n")
+    for name, kk in ((f"建議 65% (k {k:.1f})", k), (f"對照 75% (k {k75:.1f})", k75)):
+        print(f"### 彈簧 {name}\n")
+        print("| 膝角 ° | φ ° | 需要總扭力 | 彈簧 | 馬達 | 連桿力 R55 / R70 N | 無彈簧連桿力 R55 / R70 N | 減少 (R55) |")
+        print("|---|---|---|---|---|---|---|---|")
+        for q, need in ((-83, 24.2), (-120, 60.0), (-140, 60.0), (-152, 60.0)):
+            phi = q + PSI0
+            ts = kk * math.radians(-q)
+            mot = need - ts
+            f = lambda t, rc: abs(t) / (rc * abs(math.sin(math.radians(phi))))
+            print(f"| {q} | {phi:.1f} | {need:.1f} | {ts:.1f} | {mot:.1f} | {f(mot,0.055):.0f} / {f(mot,0.070):.0f} | {f(need,0.055):.0f} / {f(need,0.070):.0f} | {1-abs(mot)/need:.0%} |")
+        print()
+
+    print("## 5. 彈簧 / 重力需求比 (靜態, 只看扭力比; 斷電後怎麼動 = 未驗證, 要用停用致動器的模擬)\n")
+    print("比值 < 100 %: 重力比彈簧大, 不出力時腿會往彎的方向走; > 100 %: 彈簧會把腿往伸直推。\n")
+    print("| 髖高 mm | 膝角 ° | 重力需求 N·m | 65% 彈簧 N·m / 比值 | 75% 彈簧 N·m / 比值 |")
+    print("|---|---|---|---|---|")
+    for hh in (431, 550, 700, 734, 800):
+        dd = hh / 1000 - R_TIRE
+        q = q_of_d(dd)
+        need = tau_static(dd)
+        a, b = k * math.radians(-q), k75 * math.radians(-q)
+        print(f"| {hh} | {q:.0f} | {need:.1f} | {a:.1f} / {a/need:.0%} | {b:.1f} / {b/need:.0%} |")
+    print("\n註: 每腿加 0.55 kg 彈簧後 F 變大約 5 %, 比值再低一點; 彈簧剛度公差 ±10 % 要另外加減。")
 
 if __name__ == "__main__":
     main()
