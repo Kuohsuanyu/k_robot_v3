@@ -156,7 +156,10 @@ def main():
         need = tau_static(dd)
         a, b = k * math.radians(-q), k75 * math.radians(-q)
         print(f"| {hh} | {q:.0f} | {need:.1f} | {a:.1f} / {a/need:.0%} | {b:.1f} / {b/need:.0%} |")
-    print("\n註: 每腿加 0.55 kg 彈簧後 F 變大約 5 %, 比值再低一點; 彈簧剛度公差 ±10 % 要另外加減。")
+    w = (M_SPRUNG + 2 * 0.75) / M_SPRUNG
+    print(f"\n註: 每腿加 0.75 kg 彈簧 + 夾環後重力需求 ×{w:.3f} (+{w-1:.1%}), 比值要再除以這個數; 彈簧剛度公差 ±10 % 要另外加減"
+          f" (75 % 方案坐姿: 剛度 +10 % → {1.1*k75*math.radians(-q_of_d(0.431-R_TIRE))/tau_static(0.431-R_TIRE):.0%}, 再算進重量 → "
+          f"{1.1*k75*math.radians(-q_of_d(0.431-R_TIRE))/tau_static(0.431-R_TIRE)/w:.0%})。")
 
 if __name__ == "__main__":
     main()

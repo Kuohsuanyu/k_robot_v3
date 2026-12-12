@@ -1,0 +1,533 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>站高與膝彈簧方案</title><style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 9.6pt; line-height: 1.55; color: #1d2329; }
+h1 { font-size: 17pt; margin: 0 0 6pt; padding-bottom: 6pt; border-bottom: 2px solid #2f6f9f; }
+h2 { font-size: 13pt; margin: 16pt 0 6pt; color: #234f73; border-left: 4px solid #2f6f9f; padding-left: 6pt; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 12pt 0 4pt; color: #234f73; page-break-after: avoid; }
+blockquote { margin: 6pt 0; padding: 6pt 10pt; background: #f1f6fa; border-left: 3px solid #8fb3cf; color: #33414d; }
+blockquote p { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 8pt; font-size: 8.6pt; page-break-inside: avoid; }
+th, td { border: 1px solid #c9d3dc; padding: 3pt 5pt; vertical-align: top; }
+th { background: #e6eef5; font-weight: 600; }
+tr:nth-child(even) td { background: #fafcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.4pt; background: #eef2f5; padding: 0 2pt; border-radius: 2pt; }
+ul, ol { margin: 4pt 0; padding-left: 18pt; }
+li { margin: 1.5pt 0; }
+p { margin: 4pt 0; }
+</style></head><body><h1>方案討論：站高一點 + 膝並聯彈簧 + 連桿 / 固定方式（2026-12-12）</h1>
+<blockquote>
+<p>狀態：<strong>規劃定稿（第 3 版，2026-12-12），還沒動 CAD</strong>。經 Codex 兩輪審查（任務 a332、7295），擋下的點都已修正，見第 7 節。使用者確認第 4 節的決定後，才照「先改模擬重練 → build123d 概念 + 快照 → 確認 → SolidWorks」的順序做，CAD 新開 <code>cad/v2/</code>。</p>
+</blockquote>
+<h2>摘要</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>現況（髖高 550–588）</th>
+<th>站高 700</th>
+<th>站高 700 + 膝扭簧（建議）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>站立時髖 / 膝扭力（MuJoCo）</td>
+<td>31–32 N·m（<strong>78–81 % 額定</strong>）</td>
+<td>26 N·m（65 %）</td>
+<td><strong>10 N·m（25 %）</strong>，含彈簧重量</td>
+</tr>
+<tr>
+<td>同角度連桿力（膝 −140°、總需求 60 N·m，靜態估算）</td>
+<td>1473 N</td>
+<td>同左</td>
+<td><strong>819 N（−44 %）</strong></td>
+</tr>
+<tr>
+<td>落地可緩衝行程</td>
+<td>141–179 mm</td>
+<td>291 mm</td>
+<td>291 mm</td>
+</tr>
+<tr>
+<td>靜態側翻推力</td>
+<td>196–206 N</td>
+<td>171 N</td>
+<td>約 171 N（沿用無簧計算；彈簧只在大腿各加 0.75 kg，側推要重測）</td>
+</tr>
+<tr>
+<td>硬體成本（未詢價）</td>
+<td>—</td>
+<td>0</td>
+<td>扭簧 4 個（裝機 2 + 備品 2）+ 膝軸加工 + PU 緩衝塊，估 NT$1,300–4,600</td>
+</tr>
+</tbody>
+</table>
+<p>一句話：<strong>先站高到 700（免費），再在膝蓋加一根零點在伸直的同軸扭簧（補 65 %），站立扭力就從八成降到四分之一；PU 限位塊保護極端衝擊。</strong></p>
+<blockquote>
+<p>數字來源：<code>study.py</code>（手算，輸出 <code>study_out.md</code>）、<code>sim_check.py</code>（MuJoCo 站立核對，輸出 <code>sim_check_out.md</code>）。</p>
+</blockquote>
+<h2>0. 問題在哪</h2>
+<ul>
+<li>現在站姿（模擬髖高 550 / CAD 588 mm），髖、膝 RS04 各出約 <strong>31–32 N·m = 額定 40 的 78–81 %</strong>，光站著就在發熱邊緣。</li>
+<li>原因是幾何：膝彎得深，膝到輪的水平力臂 273–283 mm。平行四連桿讓 τ_髖 ≈ −τ_膝，所以<strong>髖和膝一起被吃滿</strong>。</li>
+<li>耐衝擊的瓶頸：落地時連桿力大（25 cm 對照實驗 B 2324 N）、膝樞軸 2×6804 只剩 s0 1.45、蹲深時曲柄角 φ 接近死點（−152° 時 φ = 35.8°，槓桿最差）。</li>
+</ul>
+<h2>1. 三個方向的數字</h2>
+<h3>1-1 站高（零成本，只改軟體）</h3>
+<table>
+<thead>
+<tr>
+<th>髖高 mm</th>
+<th>膝/髖靜態扭力</th>
+<th>% 額定</th>
+<th>曲柄角 φ</th>
+<th>連桿力</th>
+<th>重心高</th>
+<th>側翻推力（靜態）</th>
+<th>可蹲行程</th>
+<th>理論可承受落下高度（馬達 60 N·m）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>550（模擬現況）</td>
+<td>32.5</td>
+<td>81 %</td>
+<td>63°</td>
+<td>664 N</td>
+<td>544</td>
+<td>206 N</td>
+<td>141 mm</td>
+<td>11 cm</td>
+</tr>
+<tr>
+<td>588（CAD 現況）</td>
+<td>31.3</td>
+<td>78 %</td>
+<td>71°</td>
+<td>602 N</td>
+<td>573</td>
+<td>196 N</td>
+<td>179 mm</td>
+<td>14 cm</td>
+</tr>
+<tr>
+<td>650</td>
+<td>28.8</td>
+<td>72 %</td>
+<td>84°</td>
+<td>526 N</td>
+<td>619</td>
+<td>181 N</td>
+<td>241 mm</td>
+<td>20 cm</td>
+</tr>
+<tr>
+<td><strong>700（建議）</strong></td>
+<td><strong>26.3</strong></td>
+<td><strong>66 %</strong></td>
+<td><strong>96°</strong></td>
+<td><strong>481 N</strong></td>
+<td>657</td>
+<td>171 N</td>
+<td>291 mm</td>
+<td><strong>26 cm</strong></td>
+</tr>
+<tr>
+<td>734</td>
+<td>24.2</td>
+<td>61 %</td>
+<td>105°</td>
+<td>456 N</td>
+<td>682</td>
+<td>164 N</td>
+<td>325 mm</td>
+<td>31 cm</td>
+</tr>
+<tr>
+<td>800</td>
+<td>19.1</td>
+<td>48 %</td>
+<td>125°</td>
+<td>424 N</td>
+<td>732</td>
+<td>153 N</td>
+<td>391 mm</td>
+<td>42 cm</td>
+</tr>
+</tbody>
+</table>
+<p>MuJoCo 核對（LQR 平衡站 4 s，最後 1 s 平均）：550 → 32.2、700 → 26.1、734 → 24.1 N·m，跟手算差 &lt; 1 N·m。</p>
+<p>站高的好處不只省扭力：</p>
+<ol>
+<li><strong>φ 在 700 左右剛好 ≈ 90°</strong>，曲柄槓桿最好，同扭力下連桿力最小。</li>
+<li><strong>落地緩衝行程變兩倍</strong>（141 → 291 mm）。同樣的落地能量分攤在更長的行程上，峰值力就低，這是最便宜的「耐衝擊」。</li>
+<li>總伸縮行程（蹲最低 ↔ 伸最長）沒有變，跳躍照樣先蹲再蹬，不會損失跳高。</li>
+</ol>
+<p>代價：</p>
+<ul>
+<li>重心升高約 110 mm，靜態側翻推力 206 → 171 N（−17 %）。之前 RL 在 550 mm 側推 200 N 過關，站高後可能過不了，要靠策略用左右腿長差去抗（輪腿機器人本來就能這樣做）。日常規格是推 ≤ 120–200 N，要重測。</li>
+<li>不建議站到 ≥ 800：腿接近伸直，衝擊直接傳進軸承和結構，馬達來不及「讓」，而且接近奇異點。</li>
+<li>「理論可承受落下高度」是能量上限（馬達全程出滿 60 N·m、輪力 ≤ 1000 N、不含輪胎），只拿來比較站姿，實際值要靠訓練後的落地測試。</li>
+</ul>
+<h3>1-2 膝並聯彈簧（參考 Ascento）</h3>
+<p><strong>參考：</strong> Ascento（ETH，ICRA 2019，本機 <code>docs/reference/papers/arxiv_2005.11435.pdf</code>）在膝內關節裝<strong>扭簧抵銷自重</strong>，論文寫「降低站立、行駛時髖馬達出力，提高效率和跳躍高度」。代價是騰空時馬達要反抗彈簧，所以需要大扭力馬達；落地則用髖馬達模擬虛擬彈簧-阻尼來吸能。這跟我們已經有的 <code>--vimp</code>（可變剛性）是同一個思路。</p>
+<p><strong>關鍵設計：零點放在「腿伸直」，用線性彈簧。</strong>
+理想重力補償扭力 τ(q) = F·L·sin(|q|/2)，在 0–152° 內幾乎是直線，所以一根線性彈簧、零點放在伸直，<strong>在任何站高都能補償大部分重量</strong>。現在模擬預設的彈簧（零點 −40°）在站高時幾乎沒作用（−60° 只出 6.5 N·m），要改掉。</p>
+<p>MuJoCo 核對（零點 0°，馬達剩下的站立扭力）：</p>
+<table>
+<thead>
+<tr>
+<th>髖高 mm</th>
+<th>無彈簧</th>
+<th>k = 10.9 N·m/rad（站高 734 補 65 %）</th>
+<th>k = 12.6（補 75 %）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>431（停靠坐姿）</td>
+<td>34.8</td>
+<td>8.2</td>
+<td>3.8</td>
+</tr>
+<tr>
+<td>550</td>
+<td>32.2</td>
+<td>10.0</td>
+<td>6.3</td>
+</tr>
+<tr>
+<td>700</td>
+<td>26.1</td>
+<td><strong>9.9</strong></td>
+<td>7.2</td>
+</tr>
+<tr>
+<td>734</td>
+<td>24.1</td>
+<td>9.5</td>
+<td>7.0</td>
+</tr>
+<tr>
+<td>780</td>
+<td>20.8</td>
+<td>8.5</td>
+<td>6.5</td>
+</tr>
+</tbody>
+</table>
+<p>（第 2 版：有彈簧的欄位已把每腿 0.75 kg 彈簧 + 夾環加到大腿上重算，比第 1 版高約 1–1.5 N·m。）</p>
+<p>一根彈簧<strong>同時</strong>卸掉髖和膝（因為 τ_髖 ≈ −τ_膝，彈簧裝在大腿–小腿之間，兩邊都受益）。站立從 65–81 % 額定降到約 <strong>25 %</strong>（含彈簧重量）。</p>
+<p><strong>建議補償 65 %（k ≈ 11 N·m/rad ≈ 0.19 N·m/°），不要 75 % 以上。</strong> 「65 %」以站高 734 mm 為基準；同一根彈簧在 700 mm 補 66 %、在坐姿 431 mm 補 80 %（study.py 第 5 節）。</p>
+<ul>
+<li>75 % 在坐姿（431 mm）補到 92 %；剛度 +10 % 時約 101 %（把 0.75 kg 彈簧重量算進需求後約 95 %）。餘裕只剩 0–5 %，坐在停靠站上彈簧可能跟重力差不多大，坐姿不穩的風險高（靜態推論，動態未驗證）。</li>
+<li>65 % 在 431–800 mm 彈簧都只撐重力需求的 63–80 %，這是<strong>靜態扭力比</strong>：扭力方向始終是往下蹲，剛度 +10 % 也還在 88 % 以下（算進彈簧重量再低約 6 %）。馬達剩 8–10 N·m，遠低於額定。</li>
+<li>⚠ 斷電之後實際怎麼動（下沉多快、會不會回彈、整機會不會往前後倒）<strong>沒有驗證</strong>：sim_check.py 全程有 LQR 在控制。要用停用致動器的模擬另外確認（第 5 節）。</li>
+</ul>
+<p><strong>彈簧對落地的幫助：</strong> 彈簧扭力直接作用在膝軸，<strong>不經過連桿</strong>。固定在膝 −140°、總需求 60 N·m 的靜態估算：建議彈簧（k 10.9）出 26.6 N·m，馬達只要 33.4 N·m → <strong>連桿力 1473 → 819 N（−44 %）</strong>；75 % 彈簧是 718 N（−51 %）。這是固定角度、固定總扭力的比較，不是落地動態峰值。之前 25 cm 實驗 C（舊彈簧設定）落地連桿力 2324 → 1083 N，方向一致；新彈簧的動態峰值要等重練後的落地模擬。
+⚠ 彈簧只儲能、不耗能，落地後會回彈。吸能要靠馬達的虛擬阻尼（<code>--vimp</code>）和輪胎。</p>
+<p><strong>三種做法比較</strong>（彈簧規格都是 k ≈ 11–12.6 N·m/rad、蹲到底 ≈ 30–34 N·m、儲能 ≈ 40 J/腿）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>B1 同軸扭簧（建議）</th>
+<th>B2 氣壓棒</th>
+<th>B3 壓縮彈簧 / 避震器支桿</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>做法</td>
+<td>套在膝軸、裝在小腿外側（膝軸本來就鎖在大腿上，一腳勾軸端夾環，一腳勾小腿銷）</td>
+<td>大腿 ↔ 小腿兩點鉸接</td>
+<td>同 B2，可選含油壓阻尼的避震器</td>
+</tr>
+<tr>
+<td>價格（未詢價，估計）</td>
+<td>訂製打樣每個約 NT$300–1,000</td>
+<td>現貨每支約 NT$200–500</td>
+<td>模具彈簧 + 導桿約 NT$300；滑板車避震約 NT$300–800</td>
+</tr>
+<tr>
+<td>質量 / 腿</td>
+<td>約 0.75 kg（線徑 7、中徑 46、k 10.9 約 15.6 圈，軸向約 116 mm，鋼 0.67 kg + 夾環；廠商可再最佳化）</td>
+<td>約 0.3 kg</td>
+<td>約 0.3–0.6 kg</td>
+</tr>
+<tr>
+<td>對軸承</td>
+<td><strong>純力偶，不增加膝樞軸徑向力</strong></td>
+<td>鉸點力 500–1100 N，會進膝樞軸</td>
+<td>行程短 → 力更大（≥ 1100 N）</td>
+</tr>
+<tr>
+<td>耐衝擊</td>
+<td>好（純彈簧鋼，疲勞可設計）</td>
+<td>差：設計給慢速開合，高速反覆衝擊的壽命不明</td>
+<td>好；避震器本身有阻尼</td>
+</tr>
+<tr>
+<td>模擬難度</td>
+<td><strong>零</strong>：現有 <code>--knee-spring</code> 改參數就是它</td>
+<td>中：近定力 + 槓桿變化，要另寫扭力函數</td>
+<td>中：MuJoCo tendon 彈簧 + 阻尼，油壓阻尼非線性</td>
+</tr>
+<tr>
+<td>空間</td>
+<td>膝外側空著（四連桿在內側），離輪胎邊 ≥ 36 mm（待概念確認）</td>
+<td>大腿–小腿三角形內和連桿擠</td>
+<td>同 B2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>建議 B1</strong>：模擬已經有現成模型，不給已經是瓶頸的膝樞軸加力，耐衝擊。缺點是重和要訂做。</p>
+<p>要給彈簧廠的規格草案：數量 4 個（左旋 2、右旋 2；裝機左右各 1，備品各 1）；k ≈ 11 N·m/rad；工作角 0 → 152°，最大扭力 ≈ 30 N·m；內徑配心軸 Ø30（膝軸 Ø20 + 襯套）、外徑 ≤ 60、軸向 ≤ 120 mm（線徑 7 的估算是 116 mm；膝外側到整機輪胎外緣約 140 mm 寬，待概念確認）；材料 SWOSC-V 或 SWP-B；疲勞目標 10⁵ 次全行程。</p>
+<h3>1-3 連桿 / 固定方式</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>效果</th>
+<th>成本</th>
+<th>模擬</th>
+<th>建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1 <strong>PU 限位緩衝塊</strong>（蹲最深 −150°、伸直端各一）</td>
+<td>超出控制的衝擊打在緩衝塊，不打齒輪箱、不讓連桿撞死點</td>
+<td>數十元</td>
+<td>關節限位改軟（solref）→ 很簡單</td>
+<td><strong>做</strong></td>
+</tr>
+<tr>
+<td>C2 <strong>膝軸防轉</strong>（鍵 / 削平 + 夾環），B1 必須</td>
+<td>讓扭簧反力能傳回大腿（Ø20 軸受 33 N·m，剪應力約 21 MPa，沒問題）</td>
+<td>車床加工</td>
+<td>不用</td>
+<td>選 B1 就做</td>
+</tr>
+<tr>
+<td>C3 曲柄 R 55 → 70 mm</td>
+<td>連桿力 −21 %</td>
+<td>曲柄、搖臂重做，掃掠範圍變大要查干涉</td>
+<td>改 params.py 重產模型</td>
+<td>可選；有彈簧後連桿力已減半，不急</td>
+</tr>
+<tr>
+<td>C4 膝樞軸軸承升級（2×6804 → 更大號）</td>
+<td>目前 s0 1.45 是下一個瓶頸</td>
+<td>小腿軸承座重做</td>
+<td>改 hw.py 一列</td>
+<td>建議跟 v2 一起改，型錄數字待查</td>
+</tr>
+<tr>
+<td>C5 串聯彈性（連桿裡放彈簧 / SEA）</td>
+<td>保護齒輪箱</td>
+<td>中</td>
+<td><strong>難</strong>：多一個欠驅動自由度、剛性大要縮小步長；而且不減靜態扭力</td>
+<td><strong>不做</strong>：充氣輪胎已經是串聯緩衝（RAIWAY 也靠輪胎吸衝擊）</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 建議組合（依序做、每步都能單獨驗證）</h2>
+<table>
+<thead>
+<tr>
+<th>步驟</th>
+<th>內容</th>
+<th>硬體成本</th>
+<th>預期效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>站高 700 mm</strong>（範圍 650–734，模擬 + CAD 統一）</td>
+<td>0</td>
+<td>站立 81 % → 66 %；連桿力 −28 %；緩衝行程 ×2</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>B1 膝同軸扭簧，零點伸直、補 65 %（k ≈ 11 N·m/rad）</strong> + C2 膝軸防轉</td>
+<td>2 對扭簧 + 加工</td>
+<td>站立 → 約 25 %；同角度連桿力約 −44 %（靜態估算）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>C1 PU 限位緩衝</strong></td>
+<td>數十元</td>
+<td>極端衝擊不傷齒輪箱 / 連桿</td>
+</tr>
+<tr>
+<td>4（可選）</td>
+<td>C3 曲柄 R70、C4 膝樞軸軸承升級</td>
+<td>加工件重做</td>
+<td>剩下的連桿 / 軸承裕度</td>
+</tr>
+</tbody>
+</table>
+<h2>3. 模擬要改的地方（都不難）</h2>
+<ol>
+<li>
+<p>站高：<code>sim/rl/biped_env.py</code> 的 <code>H_NOM</code> 0.55 → 0.70（<code>expert.py</code>、<code>terrain_env.py</code>、<code>terrain_eval.py</code> 讀同一個值）。
+   ⚠ <strong><code>sim/mujoco/wip_ctrl.py</code> 的 LQR 增益排程只到髖高 0.60（<code>H_MAX</code>）</strong>，<code>expert.py</code> 用預設排程，0.70 會被夾到 0.60 的增益，要把 <code>H_MAX</code> 擴到 ≥ 0.80。<code>sim_check.py</code> 已經用 0.395–0.82 驗證過，站得穩（傾角 0.01°）。</p>
+</li>
+<li>
+<p>彈簧：沿用現有選項，<strong>明確傳</strong> <code>train.py --knee-spring 17.5 0 0.75</code>（第一個數是標稱站姿時的彈簧扭力 tau0，不是 k：700 mm 標稱膝角 −92° 出 17.5 N·m → k = 17.5 / 1.606 rad ≈ 10.9；零點 0°；每腿 +0.75 kg）。<code>train.py</code> 的 <code>--knee-spring</code> 預設是 None（沿用來源模型），所以重練一定要明確傳；<code>hw.KNEE_SPRING_DEFAULT</code> 同步改成 <code>[17.5, 0.0, 0.75]</code> 當文件值。⚠ tau0 跟著 <code>H_NOM</code> 的標稱膝角走：<code>H_NOM</code> 改了要重算 tau0，k 才會維持 10.9。</p>
+</li>
+<li>緩衝塊：膝關節限位加軟接觸（<code>gen_robot.py</code> 的 knee range + solref / solimp）。</li>
+<li>重練：<code>retrain_all.py</code>（walk → 跳躍串接 → 地形），再用 <code>ablation.py</code> 的格式對照「現況 / 站高 / 站高 + 彈簧」的落地峰值（連桿、輪、扭力、電流）。</li>
+</ol>
+<h2>4. 請你決定</h2>
+<ol>
+<li>站高定 <strong>700</strong>？（或 650 / 734）</li>
+<li>彈簧用 <strong>B1 同軸扭簧</strong>？補償比例 <strong>65 %</strong>？（75 % 更省電，但坐姿和斷電安全裕度不夠）</li>
+<li>C1 緩衝塊、C2 膝軸防轉一起做？C3 曲柄 R70、C4 軸承升級要不要這版就做？</li>
+<li>確認後的順序：先改模擬參數重練 → 對照結果 → build123d 概念 + 快照（新開 <code>cad/v2/</code>）→ 你確認 → SolidWorks。或者模擬和概念 CAD 同時開始？</li>
+</ol>
+<h2>5. 未驗證 / 待查</h2>
+<ul>
+<li>落地能力只有能量估算，<strong>沒有做動態落地模擬</strong>（要等步驟 1、2 重練後用 capacity_eval 量）。第 1、4 節的連桿力都是固定角度的靜態比較。</li>
+<li><strong>斷電行為</strong>：下沉速度、回彈、整機姿態都沒模擬（第 1-2 節只有靜態扭力比）。要寫停用致動器的模擬（坐姿 431、站姿 700 各一）。</li>
+<li>扭簧尺寸是教科書公式估算（容許彎應力 1100 MPa、Ki 1.1），價格沒有詢價。</li>
+<li>膝外側空間（扭簧和輪胎、膝 RS04 的距離）只用幾何推算，要在概念 CAD 裡確認。</li>
+<li>STEPPR 平行彈性（Mazumdar 2017）、MIT Cheetah 本體感知致動器（Wensing 2017）屬於同類文獻，本機沒有 PDF，未引用細節。</li>
+</ul>
+<h2>6. 執行計畫</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>工作</th>
+<th>誰做</th>
+<th>估時</th>
+<th>驗收條件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>模擬改站高：<code>H_NOM</code> 0.55 → 0.70；<code>wip_ctrl.H_MAX</code> 0.60 → 0.80</td>
+<td>Claude</td>
+<td>0.5 天</td>
+<td>用<strong>預設</strong>增益排程（<code>GainSchedule(m)</code> 不傳自訂高度，即 <code>expert.py</code> 實際走的路）在 0.40 / 0.55 / 0.70 / 0.80 各站 4 s：傾角 &lt; 0.5°、髖高誤差 &lt; 5 mm（sim_check.py 加「預設排程」模式來量）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>模擬加扭簧 + 限位：重練時明確傳 <code>--knee-spring 17.5 0 0.75</code>；<code>hw.KNEE_SPRING_DEFAULT</code> 同步；膝限位加 PU 軟接觸（solref）</td>
+<td>Claude</td>
+<td>0.5 天</td>
+<td>環境建好後讀回：<code>jnt_stiffness</code> ≈ 10.9、大腿質量各 +0.75 kg、零點 0°；700 mm 站立膝扭力 9–11 N·m；從 20 cm 落下撞限位時，限位接觸扭力 ≤ 馬達峰值 120 N·m</td>
+</tr>
+<tr>
+<td>3</td>
+<td>斷電模擬：坐姿 431（停靠站架）、站姿 700，各在 t = 0 把馬達扭力歸零、看 3 s</td>
+<td>Claude，Codex 核對</td>
+<td>0.5 天</td>
+<td>記錄髖高對時間、最大下沉速度、回彈、機身傾角；坐姿 431 的髖高上升 ≤ 5 mm（不會自己站起來）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>重練 walk → 跳躍 → 地形（<code>retrain_all.py</code>），版本名 <code>rl_v3_spring700</code></td>
+<td>電腦自動</td>
+<td>1–2 天</td>
+<td>照現行評估：走路跟速誤差不比 rl_v1 差；側推 120 / 160 / 200 N（左右、0.2 s）各 20 回合，120–160 N 不倒 ≥ 95 %，200 N 記錄結果</td>
+</tr>
+<tr>
+<td>5</td>
+<td>落地對照：照 <code>runs/capacity/ablation_25cm.md</code> 的 capacity_eval 做法（5 / 10 / 20 / 25 cm，每高度 3 種子 × 名目 / 隨機化，取最大），比 A 現況 / 站高 / 站高 + 彈簧</td>
+<td>Claude，Codex 核對</td>
+<td>0.5 天</td>
+<td>落地連桿 ≤ GE 10 C 注意線 3000 N（<code>hw.BEARINGS</code>，過載 3400 N）且比現況 A 低 ≥ 30 %；單輪 20 ms 峰值 ≤ 1000 N；不跌倒</td>
+</tr>
+<tr>
+<td>6</td>
+<td>概念 CAD（build123d，<code>cad/v2/</code>）：扭簧、夾環、膝軸防轉、PU 塊、輪胎間隙</td>
+<td>Claude</td>
+<td>1 天</td>
+<td>膝全行程（0 → −152°）掃掠：扭簧 / 夾環到輪胎、RS04、連桿的最小間隙 ≥ 5 mm；扭簧軸向 ≤ 120 mm 放得下；快照給你確認</td>
+</tr>
+<tr>
+<td>7</td>
+<td>彈簧詢價（規格見 1-2 節，4 個）</td>
+<td>你</td>
+<td>—</td>
+<td>報價、交期、疲勞資料（10⁵ 次全行程）</td>
+</tr>
+<tr>
+<td>8</td>
+<td>SolidWorks 完整建模 + 出圖</td>
+<td>Claude（你確認概念後）</td>
+<td>1–2 天</td>
+<td>組合件、加工圖、列印 STEP</td>
+</tr>
+</tbody>
+</table>
+<p>你確認第 4 節後，步驟 1–3 可以馬上開始；4–5 靠電腦跑；6 跟 4 可以平行。</p>
+<p><strong>預估硬體成本（未詢價）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>數量</th>
+<th>單價</th>
+<th>小計</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同軸扭簧（打樣）</td>
+<td>4 個（裝機 2 + 備品 2）</td>
+<td>NT$300–1,000</td>
+<td>NT$1,200–4,000</td>
+</tr>
+<tr>
+<td>膝軸削平 / 鍵 + 夾環加工</td>
+<td>2 組</td>
+<td>—</td>
+<td>NT$500 內</td>
+</tr>
+<tr>
+<td>PU 限位緩衝塊</td>
+<td>4 個</td>
+<td>數十元</td>
+<td>約 NT$100</td>
+</tr>
+<tr>
+<td><strong>合計</strong></td>
+<td></td>
+<td></td>
+<td><strong>NT$1,300–4,600</strong></td>
+</tr>
+</tbody>
+</table>
+<p>曲柄 R70、膝軸承升級若一起做另計。</p>
+<h2>7. 審查紀錄</h2>
+<p>第 1 版（commit <code>cea4196</code>）經 Codex 審查（任務 20261212-1751-a332）擋下 3 點，第 2 版修正：</p>
+<table>
+<thead>
+<tr>
+<th>Codex 擋下</th>
+<th>第 2 版修正</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>推薦的 65 % 彈簧和落地減載數字（1473 → 718 N）用的是 75 % 的剛度</td>
+<td>study.py 第 4 節兩種剛度都列，摘要改用 65 %：1473 → 819 N（−44 %），並標成固定角度的靜態估算</td>
+</tr>
+<tr>
+<td>「斷電會慢慢下沉」超出驗證範圍（模擬全程有控制）</td>
+<td>改成靜態扭力比（study.py 第 5 節），斷電動態列為未驗證，排進執行計畫第 3 步</td>
+</tr>
+<tr>
+<td>站立模擬漏加彈簧重量</td>
+<td>sim_check.py 有彈簧時每腿大腿 +0.75 kg 並重算模型常數；700 mm 膝扭力 8.7 → 9.9 N·m</td>
+</tr>
+</tbody>
+</table>
+<p>另外照 Codex 建議，把「65 %」標明以站高 734 mm 為基準。</p>
+<p>第 2 版再經 Codex 核對（任務 20261212-1848-7295），兩支腳本輸出逐行可重現、原 3 點確認已修；新擋下 4 點已在第 3 版修正：靜態比的彈簧重量註記改成 0.75 kg（+6.4 %）、成本與數量統一（4 個扭簧，逐項加總）、執行計畫步驟 1–2 改用實際入口驗收（預設排程、明確傳 <code>--knee-spring</code>）、步驟 5 改用目前選用的 GE 10 C 門檻 3000 N 並寫明量法。</p></body></html>
