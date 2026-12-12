@@ -1,0 +1,3 @@
+render/*.png
+render/blender_log*.txt
+__pycache__/
