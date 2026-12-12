@@ -14,9 +14,13 @@ code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.4pt; back
 ul, ol { margin: 4pt 0; padding-left: 18pt; }
 li { margin: 1.5pt 0; }
 p { margin: 4pt 0; }
+img { max-width: 100%; height: auto; display: block; margin: 4pt auto; }
+td img { margin: 0 auto; }
+.appendix { page-break-before: always; }
 </style></head><body><h1>方案討論：站高一點 + 膝並聯彈簧 + 連桿 / 固定方式（2026-12-12）</h1>
 <blockquote>
 <p>狀態：<strong>規劃定稿（第 3 版，2026-12-12），還沒動 CAD</strong>。經 Codex 兩輪審查（任務 a332、7295），擋下的點都已修正，見第 7 節。使用者確認第 4 節的決定後，才照「先改模擬重練 → build123d 概念 + 快照 → 確認 → SolidWorks」的順序做，CAD 新開 <code>cad/v2/</code>。</p>
+<p><strong>裝配方案（有 Blender 圖）</strong>：<a href="扭簧裝配/README.md"><code>扭簧裝配/README.md</code></a>（2026-12-12）。重點修正：實際每腿約 1.4 kg（不是 0.75）、扭簧中徑 46 → 52（本體約 106 mm）、外端要有外蓋 + 支柱撐住膝軸。</p>
 </blockquote>
 <h2>摘要</h2>
 <table>
@@ -257,7 +261,7 @@ p { margin: 4pt 0; }
 </tr>
 <tr>
 <td>對軸承</td>
-<td><strong>純力偶，不增加膝樞軸徑向力</strong></td>
+<td><strong>大部分在籠內閉合</strong>（腳端力約 1.2 kN 由座板–支柱–外蓋–膝軸承受，6804 只多約 80 N，見 <code>扭簧裝配/</code>）</td>
 <td>鉸點力 500–1100 N，會進膝樞軸</td>
 <td>行程短 → 力更大（≥ 1100 N）</td>
 </tr>
@@ -530,4 +534,204 @@ p { margin: 4pt 0; }
 </tbody>
 </table>
 <p>另外照 Codex 建議，把「65 %」標明以站高 734 mm 為基準。</p>
-<p>第 2 版再經 Codex 核對（任務 20261212-1848-7295），兩支腳本輸出逐行可重現、原 3 點確認已修；新擋下 4 點已在第 3 版修正：靜態比的彈簧重量註記改成 0.75 kg（+6.4 %）、成本與數量統一（4 個扭簧，逐項加總）、執行計畫步驟 1–2 改用實際入口驗收（預設排程、明確傳 <code>--knee-spring</code>）、步驟 5 改用目前選用的 GE 10 C 門檻 3000 N 並寫明量法。</p></body></html>
+<p>第 2 版再經 Codex 核對（任務 20261212-1848-7295），兩支腳本輸出逐行可重現、原 3 點確認已修；新擋下 4 點已在第 3 版修正：靜態比的彈簧重量註記改成 0.75 kg（+6.4 %）、成本與數量統一（4 個扭簧，逐項加總）、執行計畫步驟 1–2 改用實際入口驗收（預設排程、明確傳 <code>--knee-spring</code>）、步驟 5 改用目前選用的 GE 10 C 門檻 3000 N 並寫明量法。</p><div class="appendix"><h1>膝同軸扭簧（方案 B1）— 裝配方案（概念，2026-12-12）</h1>
+<blockquote>
+<p>狀態：<strong>概念設計 + 渲染圖，還沒進 CAD</strong>。接續上一層 <code>../README.md</code>（站高 700 + 膝扭簧補 65 %）。使用者確認後才照「build123d 概念（<code>cad/v2/</code>）→ SolidWorks」做。
+圖都是用 <strong>MuJoCo 模型的實際網格與姿勢</strong>（<code>pose_dump.py</code>）擺好，再用 Blender 4.4 渲染。新零件依 <code>spring_asm.py</code> 的參數建，尺寸、強度、質量檢核都在 <code>asm_out.md</code>。</p>
+</blockquote>
+<h2>圖</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="總覽" src="扭簧裝配/img/01_總覽_站高700.png" /></td>
+<td><img alt="特寫" src="扭簧裝配/img/02a_特寫_組好.png" /></td>
+</tr>
+<tr>
+<td><strong>01 總覽</strong>：裝在左腿膝蓋外側（右腿鏡像）</td>
+<td><strong>02a 特寫（組好）</strong></td>
+</tr>
+<tr>
+<td><img alt="拿掉外蓋" src="扭簧裝配/img/02b_特寫_拿掉外蓋.png" /></td>
+<td><img alt="爆炸圖" src="扭簧裝配/img/03_爆炸圖.png" /></td>
+</tr>
+<tr>
+<td><strong>02b 拿掉外蓋</strong>：扭簧、錨定環凸耳、PU 套</td>
+<td><strong>03 爆炸圖</strong>：沿膝軸往外依序組裝</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="止擋三姿勢" src="扭簧裝配/img/04_止擋_三姿勢.png" /></p>
+<p><strong>04 沿膝軸看三個姿勢</strong>：凸耳（藍，跟大腿轉）只有在關節限位才撞到 PU 套（黃，跟小腿轉）。</p>
+<p><img alt="剖面" src="扭簧裝配/img/05_剖面_扭力路徑.png" /></p>
+<p><strong>05 示意剖面 + 扭力路徑</strong>：藍＝跟大腿轉、綠＝跟小腿轉。</p>
+<p>顏色規則：<strong>橘＝扭簧、藍＝跟大腿一起轉、綠＝跟小腿一起轉、黃＝PU 緩衝、白＝POM</strong>，深灰是原有 v1 零件。</p>
+<h2>1. 做法（一句話）</h2>
+<p>扭簧套在<strong>膝軸往外加長的那一段</strong>上，裝在小腿外側：<strong>內腳插在小腿的座板，外腳插在鎖死在膝軸上的錨定環</strong>。膝軸本來就固定在大腿上（加 D 形削平防轉），所以彈簧扭力直接作用在「大腿 ↔ 小腿」之間，不經過四連桿。外面用 2 支支柱 + 外蓋板做成籠子，撐住膝軸外端，順便當限位和護罩。</p>
+<h2>2. 零件表（每腿；右腿鏡像，扭簧旋向相反）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>零件</th>
+<th>材料 / 規格</th>
+<th>跟誰轉</th>
+<th>估重 kg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>①</td>
+<td>彈簧座板（中孔讓開 D46 軸承凸台；4×M4 沉頭從小腿內側鎖入）</td>
+<td>6061 t6</td>
+<td>小腿</td>
+<td>0.085</td>
+</tr>
+<tr>
+<td>②</td>
+<td>膝軸加長段（Ø20，中空 Ø10，<strong>D 形削平</strong>吃錨定環，大腿端也削平 = C2 防轉）</td>
+<td>鋼</td>
+<td>大腿</td>
+<td>0.246</td>
+</tr>
+<tr>
+<td>③</td>
+<td>扭簧：線徑 7、<strong>中徑 52</strong>（外徑 59）、13.6 圈、兩腳都是軸向腳、零點＝腿伸直；<strong>左腿右旋、右腿左旋</strong></td>
+<td>SWP-B / SWOSC-V</td>
+<td>半 / 半</td>
+<td>0.693</td>
+</tr>
+<tr>
+<td>④</td>
+<td>錨定環 + 止擋凸耳（D 形孔；外腳插 R26 孔）</td>
+<td>7075</td>
+<td>大腿</td>
+<td>0.097</td>
+</tr>
+<tr>
+<td>⑤</td>
+<td>支柱 ×2，Ø14，兩端 M6（兼限位柱）</td>
+<td>7075</td>
+<td>小腿</td>
+<td>0.103</td>
+</tr>
+<tr>
+<td>⑥</td>
+<td>PU 緩衝套 ×2，Ø24/Ø14 × 12</td>
+<td>PU 90A</td>
+<td>小腿</td>
+<td>0.009</td>
+</tr>
+<tr>
+<td>⑦</td>
+<td>外蓋板 + 銅套 Ø20/26（撐住膝軸外端）</td>
+<td>6061 t6 + 含油銅套</td>
+<td>小腿</td>
+<td>0.063</td>
+</tr>
+<tr>
+<td>⑧</td>
+<td>端蓋墊圈 Ø30 + M8 低頭螺絲（軸向定位）</td>
+<td>鋼</td>
+<td>大腿</td>
+<td>0.025</td>
+</tr>
+<tr>
+<td>⑨</td>
+<td>心軸套 Ø34（扭簧內徑導引）</td>
+<td>POM</td>
+<td>大腿</td>
+<td>0.087</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>合計</strong></td>
+<td></td>
+<td>大腿 0.80 / 小腿 0.61</td>
+<td><strong>1.41</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>3. 組裝順序（看 03 爆炸圖）</h2>
+<ol>
+<li>小腿裝好 2×6804，① 座板從小腿內側用 4×M4 沉頭鎖上。</li>
+<li>換新的 ② 加長膝軸（大腿端削平鎖進大腿）穿過小腿軸承。</li>
+<li>⑨ 心軸套套上膝軸 → ③ 扭簧內腳插進 ① 的孔。</li>
+<li><strong>先不要接四連桿的連桿銷</strong>，小腿可以轉到「伸直」（彈簧零點），這時外腳剛好對到 ④ 錨定環的孔 → 把 ④ 推進 D 形削平。<strong>不用上簧工具</strong>。</li>
+<li>用手把小腿往彎的方向轉到大約 −90°（彈簧約 17 N·m，手握小腿末端約 55 N）→ 插上連桿銷，四連桿就把它撐住。</li>
+<li>裝 ⑤ 支柱（先套 ⑥ PU 套）→ ⑦ 外蓋板 → ⑧ 墊圈 + M8。</li>
+</ol>
+<p>拆的時候反過來：先拆 ⑦⑤，再拆連桿銷，讓小腿慢慢伸直把彈簧放鬆。⚠ 拆連桿銷時彈簧有 7–30 N·m，要先用手抓住小腿。</p>
+<h2>4. 檢核（<code>asm_out.md</code>，都是靜態估算）</h2>
+<ul>
+<li><strong>彈簧</strong>：k 10.9 N·m/rad；伸直端限位 7.2、站高 700 時 17.4、蹲深限位 30.0 N·m；彎應力 981 MPa（容許約 1100）。中徑從 46 改 52：圈數少、本體從約 116 縮到 <strong>約 106 mm</strong>，應力和重量不變。繞緊後內徑 43.4，心軸套 Ø34 還有餘裕。</li>
+<li><strong>寬度</strong>：最外面（⑧ 螺絲頭）在 y_rel 182.2，輪胎外緣 185.3，<strong>整機不會變寬</strong>。</li>
+<li><strong>輪胎間隙</strong>：小腿上的零件跟輪子相對位置固定，最小徑向間隙 <strong>30 mm</strong>（座板 R36 朝輪的那側）。</li>
+<li><strong>限位</strong>：凸耳在 MJCF 關節限位 flex 37.8° / 157.8° 才碰到 PU 套；正常工作範圍內 PU 不受力。</li>
+<li><strong>膝軸</strong>：扭轉 τ 20 MPa。腳端力約 1155 N：如果外端<strong>沒有</strong>外蓋支撐，膝軸變成 123 mm 懸臂，σ 約 193 MPa，太高；有 ⑦ 外蓋 + 銅套後約 13 MPa。這就是要做籠子的原因。</li>
+<li><strong>支柱</strong>：每支約 540 N，σ 約 119 MPa（7075 降伏約 500）。</li>
+<li><strong>軸承</strong>：大部分力在「座板–支柱–外蓋–膝軸」裡閉合，6804 只多吃約 80 N。⚠ 上一層 README 寫的「純力偶、不增加膝樞軸徑向力」要修正成「大部分在籠內閉合」。</li>
+</ul>
+<h2>5. 跟上一版方案不一樣、要你知道的</h2>
+<ol>
+<li><strong>重量變重</strong>：實際裝配每腿約 <strong>1.4 kg</strong>，不是模擬假設的 0.75 kg（只算了彈簧和夾環），而且 0.61 kg 在小腿上。站立扭力會比 9.9 N·m 再高一點。<strong>重練前要把 <code>--knee-spring</code> 的質量改成大腿 0.80 + 小腿 0.61</strong>（<code>train.py</code> 目前只支援加在大腿，要改程式）。</li>
+<li><strong>扭簧中徑 46 → 52</strong>，給彈簧廠的規格改成：線徑 7、中徑 52（外徑 ≤ 60）、約 13.6 圈、本體 ≤ 110 mm、兩腳軸向、左旋 2 + 右旋 2、心軸 Ø34。</li>
+<li><strong>小腿要加座板</strong>（或 v2 小腿板直接把座板做進去）：座板兩側要伸到 R60 才放得下支柱。</li>
+</ol>
+<h2>審查狀態（Codex 第 1 輪，2026-12-12 19:44）：❌ 要修，還沒改</h2>
+<p>下面兩點被擋下，<strong>本文 §4「限位」那一條和 02b / 03 / 04 圖在修正前不能當定案</strong>：</p>
+<ol>
+<li><strong>止擋會提早碰</strong>：<code>spring_asm.py</code> 用「凸耳半寬 + PU 半徑」換算支柱角度，但渲染的凸耳實際輪廓是錨定環圓盤 R33 和耳端圓盤 R7（中心 R51）的凸包，斜邊也會碰 PU。重算約<strong>提早 16.2°</strong> 就首觸，正常行程內 PU 會受力。要依實際輪廓重定支柱角度或改凸耳，掃全行程確認兩端首觸角，再更新 04 圖。</li>
+<li><strong>兩個插腳孔沒建、座板孔位放不下</strong>：座板插腳中心 R26、Ø7 腳內緣 R22.5，已經吃進 R23.5 的中央讓位孔 <strong>1.0 mm</strong>（還沒算間隙）。要重新配置孔位或改成開槽 + 保持方式，把孔槽建進特寫和爆炸圖，並驗證零預壓時插得進去；「外腳誤差 0.000 mm」要改成從實際孔特徵量、超差就失敗。</li>
+</ol>
+<p>另外（不擋）：膝軸 13 MPa、6804 多約 80 N 是把兩顆軸承併成單一簡支的估算，下一步要用兩顆軸承 + 外端銅套的實際位置重算。</p>
+<h2>6. 待你決定 / 未驗證</h2>
+<ul>
+<li>這個裝法可以嗎？（還是想要把彈簧做在大腿和小腿之間的內側、或改氣壓棒 B2）</li>
+<li>座板要分開做（v1 小腿不用重做）還是 v2 小腿板一體化？</li>
+<li><strong>未驗證</strong>：FEA、D 形削平與錨定環的接觸應力、PU 衝擊吸能量、彈簧詢價、實物干涉（要等 build123d / SolidWorks 模型掃全行程）。</li>
+<li>旋向是從本圖的幾何推的，詢價前要用實物確認「彎膝 = 繞緊」。</li>
+</ul>
+<h2>檔案</h2>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spring_asm.py</code> → <code>asm_out.md</code></td>
+<td>參數（單一來源）+ 尺寸、強度、質量、間隙檢核</td>
+</tr>
+<tr>
+<td><code>pose_dump.py</code> → <code>poses.json</code></td>
+<td>MuJoCo 姿勢（伸直端 852 / 站高 700 / 蹲最低 396 mm）</td>
+</tr>
+<tr>
+<td><code>render_blender.py</code> → <code>render/</code></td>
+<td>Blender 4.4 Cycles 渲染（原圖 + 標號像素位置 <code>labels.json</code>）</td>
+</tr>
+<tr>
+<td><code>annotate.py</code> → <code>img/</code></td>
+<td>加標號、中文說明、圖例</td>
+</tr>
+<tr>
+<td><code>section.py</code> → <code>img/05_剖面_扭力路徑.png</code></td>
+<td>示意剖面 + 扭力路徑</td>
+</tr>
+</tbody>
+</table>
+<p>重跑：</p>
+<pre><code>python -B spring_asm.py &gt; asm_out.md
+C:/Users/ag133/anaconda3/envs/mujoco_env/python.exe -B pose_dump.py
+&quot;C:/Program Files/Blender Foundation/Blender 4.4/blender.exe&quot; -b --factory-startup -P render_blender.py
+python -B annotate.py
+python -B section.py
+</code></pre></div></body></html>

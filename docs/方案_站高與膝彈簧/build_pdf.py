@@ -1,4 +1,4 @@
-"""README.md → 方案_站高與膝彈簧.pdf
+"""README.md + 扭簧裝配/README.md (含 Blender 圖) → 方案_站高與膝彈簧.pdf
 
 用法 (工作資料/雙足輪式_v1 底下):
     C:/Users/ag133/anaconda3/python.exe docs/方案_站高與膝彈簧/build_pdf.py
@@ -12,6 +12,7 @@ import markdown
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "README.md"
+ASM = HERE / "扭簧裝配" / "README.md"     # 附錄: 扭簧裝配方案 (圖路徑改成相對本資料夾)
 HTML = HERE / "report.html"
 PDF = HERE / "方案_站高與膝彈簧.pdf"
 PLAYWRIGHT_PY = r"C:/Users/ag133/anaconda3/envs/cadskills/python.exe"
@@ -32,12 +33,15 @@ code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.4pt; back
 ul, ol { margin: 4pt 0; padding-left: 18pt; }
 li { margin: 1.5pt 0; }
 p { margin: 4pt 0; }
+img { max-width: 100%; height: auto; display: block; margin: 4pt auto; }
+td img { margin: 0 auto; }
+.appendix { page-break-before: always; }
 """
 
 FOOTER = """
 <div style="width:100%; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; font-size:7pt; color:#8a9097;
             padding:0 15mm; display:flex; justify-content:space-between;">
-  <span>雙足輪式 v1 · 站高與膝彈簧方案（第 3 版）</span>
+  <span>雙足輪式 v1 · 站高與膝彈簧方案（第 3 版）＋ 扭簧裝配（概念，審查中）</span>
   <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
 </div>"""
 
@@ -57,11 +61,15 @@ with sync_playwright() as p:
 '''
 
 
-def main():
-    md = SRC.read_text(encoding="utf-8")
+def to_html(md):
     md = re.sub(r"(?m)^([^\n|>#-].*)\n(\|)", r"\1\n\n\2", md)    # 段落後直接接表格時補空行 (markdown 才認得表格)
     md = re.sub(r"(?m)^((?![ \t]*(?:[-*]|\d+\.)[ \t]).+)\n(?=(?:[-*]|\d+\.)[ \t])", r"\1\n\n", md)  # 段落後直接接清單也補空行
-    body = markdown.markdown(md, extensions=["tables", "sane_lists"])
+    return markdown.markdown(md, extensions=["tables", "sane_lists", "fenced_code"])
+
+
+def main():
+    asm = ASM.read_text(encoding="utf-8").replace("](img/", "](扭簧裝配/img/")
+    body = to_html(SRC.read_text(encoding="utf-8")) + '<div class="appendix">' + to_html(asm) + "</div>"
     HTML.write_text(f'<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">'
                     f'<title>站高與膝彈簧方案</title><style>{CSS}</style></head><body>{body}</body></html>',
                     encoding="utf-8")
