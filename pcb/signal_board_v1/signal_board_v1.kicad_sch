@@ -1,0 +1,117 @@
+(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid "d6e4bddb-a011-5595-af26-049c12dd7d4f") (paper "A3") (title_block (title "雙足輪式 訊號板 v1：總覽") (date "2026-12-24") (rev "v1") (comment 1 "雙足輪式 v1 訊號板：4 路 CAN 轉 USB + 12V/5V/3.3V 分電"))
+(lib_symbols (symbol "Mechanical:MountingHole"
+	(pin_names
+		(offset 1.016)
+	)
+	(exclude_from_sim no)
+	(in_bom no)
+	(on_board yes)
+	(in_pos_files yes)
+	(duplicate_pin_numbers_are_jumpers no)
+	(property "Reference" "H"
+		(at 0 5.08 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "MountingHole"
+		(at 0 3.175 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 0 0 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(hide yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(hide yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" "Mounting Hole without connection"
+		(at 0 0 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(hide yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "ki_keywords" "mounting hole"
+		(at 0 0 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(hide yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "ki_fp_filters" "MountingHole*"
+		(at 0 0 0)
+		(show_name no)
+		(do_not_autoplace no)
+		(hide yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(symbol "MountingHole_0_1"
+		(circle
+			(center 0 0)
+			(radius 1.27)
+			(stroke
+				(width 1.27)
+				(type default)
+			)
+			(fill
+				(type none)
+			)
+		)
+	)
+	(embedded_fonts no)
+))
+(text "雙足輪式 v1 訊號板：4 路 CAN 轉 USB ＋ 12V / 5V / 3.3V 分電" (exclude_from_sim no) (at 20 20 0) (effects (font (size 4 4) (bold yes) (color 0 60 130 1)) (justify left top)) (uuid "cc61753a-5920-5020-b0a1-2abb29a75f6f"))
+(text "閱讀方式：雙擊方塊進入該頁。同名的標籤代表同一條線。\n兩個半邊只共用 GND：左邊「電源」吃 12V，右邊「通訊」吃 USB 的 5V，互相不影響。" (exclude_from_sim no) (at 20 30 0) (effects (font (size 2 2)) (justify left top)) (uuid "c4e4f52e-14a6-5ab4-b5cf-582c8c370ecd"))
+(text "12V 進 → 保險絲/防反接\n→ 4 路 12V (各自限流)" (exclude_from_sim no) (at 35 72 0) (effects (font (size 2.6 2.6)) (justify left top)) (uuid "2fa69624-e2a2-557e-ae10-69c494773eb8"))
+(text "12V → 5V 6A\n→ 4 路 5V + 1 路 3.3V" (exclude_from_sim no) (at 35 142 0) (effects (font (size 2.6 2.6)) (justify left top)) (uuid "41e1362e-c891-503f-9684-d4b902f29796"))
+(text "Jetson USB-C → Hub 1 分 2" (exclude_from_sim no) (at 175 72 0) (effects (font (size 2.6 2.6)) (justify left top)) (uuid "cc12d52f-ad16-5921-a2ba-0b4d11b28700"))
+(text "CAN1 左腿、CAN2 右腿\n1 Mbps" (exclude_from_sim no) (at 295 72 0) (effects (font (size 2.6 2.6)) (justify left top)) (uuid "63214bd4-32ed-57f0-8939-85cc695cc1c6"))
+(text "CAN3 BMS、CAN4 備用" (exclude_from_sim no) (at 295 142 0) (effects (font (size 2.6 2.6)) (justify left top)) (uuid "e8bd7ecd-85ab-5394-8ec0-4f2887e99483"))
+(polyline (pts (xy 72.5 100) (xy 72.5 130)) (stroke (width 0.6) (type solid) (color 0 90 160 1)) (uuid "0a81b02e-98d2-58c7-9d61-f60daa7ce94c"))
+(polyline (pts (xy 255 80) (xy 290 80)) (stroke (width 0.6) (type solid) (color 0 90 160 1)) (uuid "584582b9-b372-5b72-8bc5-98c03176f7b5"))
+(polyline (pts (xy 272.5 80) (xy 272.5 150)) (stroke (width 0.6) (type solid) (color 0 90 160 1)) (uuid "2436dfa4-8dd8-5fc2-b913-6a1f38ea808b"))
+(polyline (pts (xy 272.5 150) (xy 290 150)) (stroke (width 0.6) (type solid) (color 0 90 160 1)) (uuid "65591c19-086c-5d64-97fb-3910206da95f"))
+(text "為什麼這樣可以避免阻塞？\n1. 左腿、右腿、BMS 各走各的 CAN，一路塞車或斷線不影響別路。\n2. 每顆 MCU 只管 2 路，硬體各有獨立的收發緩衝區。\n3. Hub 支援 MTT，兩顆 MCU 可同時跟 Jetson 傳資料。\n4. 估算：每腿 3 顆馬達、500 Hz 控制時，匯流排只用約 39%。" (exclude_from_sim no) (at 150 190 0) (effects (font (size 2.4 2.4)) (justify left top)) (uuid "40d2a97b-3ce8-516b-8703-fd18a1b125ed"))
+(symbol (lib_id "Mechanical:MountingHole") (at 30 230 0)  (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "54ddb6a8-9eb1-5f20-8357-38de9aa521b1") (property "Reference" "H1" (at 32.54 228.73 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "M3" (at 32.54 231.27 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "MountingHole:MountingHole_3.2mm_M3" (at 30 230 0) (hide yes) (effects (font (size 1.27 1.27))))(property "Datasheet" "" (at 30 230 0) (hide yes) (effects (font (size 1.27 1.27))))  (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (reference "H1") (unit 1)))))
+(symbol (lib_id "Mechanical:MountingHole") (at 52 230 0)  (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "cf111393-062c-5a77-b39a-4e926af08e9c") (property "Reference" "H2" (at 54.54 228.73 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "M3" (at 54.54 231.27 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "MountingHole:MountingHole_3.2mm_M3" (at 52 230 0) (hide yes) (effects (font (size 1.27 1.27))))(property "Datasheet" "" (at 52 230 0) (hide yes) (effects (font (size 1.27 1.27))))  (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (reference "H2") (unit 1)))))
+(symbol (lib_id "Mechanical:MountingHole") (at 74 230 0)  (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d1d882a5-a00c-5592-8708-20f9d1bc6257") (property "Reference" "H3" (at 76.54 228.73 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "M3" (at 76.54 231.27 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "MountingHole:MountingHole_3.2mm_M3" (at 74 230 0) (hide yes) (effects (font (size 1.27 1.27))))(property "Datasheet" "" (at 74 230 0) (hide yes) (effects (font (size 1.27 1.27))))  (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (reference "H3") (unit 1)))))
+(symbol (lib_id "Mechanical:MountingHole") (at 96 230 0)  (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "ef2ffe47-0e5b-52d4-83cd-963333da5005") (property "Reference" "H4" (at 98.54 228.73 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "M3" (at 98.54 231.27 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "MountingHole:MountingHole_3.2mm_M3" (at 96 230 0) (hide yes) (effects (font (size 1.27 1.27))))(property "Datasheet" "" (at 96 230 0) (hide yes) (effects (font (size 1.27 1.27))))  (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (reference "H4") (unit 1)))))(sheet (at 30 60) (size 85 40) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.3) (type solid)) (fill (color 235 243 255 1)) (uuid "b9faaa4f-c80d-5360-b759-15bff2f46a3b") (property "Sheetname" "1. 12V 輸入保護 + 4 路 12V 輸出" (at 30 58.5 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom))) (property "Sheetfile" "power_12v.kicad_sch" (at 30 101 0) (effects (font (size 1.2 1.2)) (justify left top))) (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (page "2")))))(sheet (at 30 130) (size 85 40) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.3) (type solid)) (fill (color 235 243 255 1)) (uuid "e9db2b59-d2e0-5957-9d39-a4e28cc9bca4") (property "Sheetname" "2. 12V 降壓 5V 6A + 4 路 5V 輸出 + 3.3V" (at 30 128.5 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom))) (property "Sheetfile" "power_5v.kicad_sch" (at 30 171 0) (effects (font (size 1.2 1.2)) (justify left top))) (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (page "3")))))(sheet (at 170 60) (size 85 40) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.3) (type solid)) (fill (color 235 243 255 1)) (uuid "d11c91d2-89a6-5614-8a0c-12b2d16cc3f8") (property "Sheetname" "3. USB-C 輸入 + Hub (一條 USB 線帶 4 路 CAN)" (at 170 58.5 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom))) (property "Sheetfile" "usb_hub.kicad_sch" (at 170 101 0) (effects (font (size 1.2 1.2)) (justify left top))) (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (page "4")))))(sheet (at 290 60) (size 85 40) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.3) (type solid)) (fill (color 235 243 255 1)) (uuid "d347761b-41ad-585f-9bf5-22c7147dc46f") (property "Sheetname" "4. MCU 1：CAN1 左腿 + CAN2 右腿" (at 290 58.5 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom))) (property "Sheetfile" "can_a.kicad_sch" (at 290 101 0) (effects (font (size 1.2 1.2)) (justify left top))) (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (page "5")))))(sheet (at 290 130) (size 85 40) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.3) (type solid)) (fill (color 235 243 255 1)) (uuid "f5ed02fb-a926-57ee-9270-e51971076479") (property "Sheetname" "5. MCU 2：CAN3 BMS + CAN4 備用" (at 290 128.5 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom))) (property "Sheetfile" "can_b.kicad_sch" (at 290 171 0) (effects (font (size 1.2 1.2)) (justify left top))) (instances (project "signal_board_v1" (path "/d6e4bddb-a011-5595-af26-049c12dd7d4f" (page "6")))))(sheet_instances (path "/" (page "1")))
+(embedded_fonts no))

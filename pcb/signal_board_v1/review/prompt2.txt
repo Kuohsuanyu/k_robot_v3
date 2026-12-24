@@ -1,0 +1,6 @@
+第二輪唯讀複審 (不要改檔、不要讀 .kicad_pcb/.kicad_sch 全文)。資料：review/netlist.txt、review/pcb_summary.txt、README.md、jlc/BOM.csv。上一輪意見在 review/codex_審查_20261224.md。
+已修：四顆 12V UVLO 下臂 13k→15k；C1 10uF→4.7uF；12V_FUSED 改正反兩面銅 + 52 過孔；README 5V 外接合計改 5A、輸入 11–12.6V、禁止帶電插拔。TVS 不換 (輸入為固定降壓模組，以使用限制處理)。
+請做兩件事：
+1. 確認上述修正是否正確、有沒有引入新問題。
+2. 解決上一輪列為「未證實」的項目，務必查原廠規格書並附網址與頁/節：(a) CH334R QSOP16 腳位、XI/XO 是否需要外部負載電容、RESET#/CDP 懸空是否可以、V5/VDD33 供電接法；(b) STM32G0B1CBT6 LQFP48 各使用腳的腳號與 FDCAN1/FDCAN2 復用 (PD0/PD1, PB0/PB1)、USB PA11/PA12、PA15/PB2 可否當 GPIO；(c) C408483 MWSA1004S-3R3MT 飽和/溫升電流；(d) TPS56637 (RPA) 與 TPS2595 (DSG) 腳號是否與網表一致；(e) TJA1051T/3 腳位；(f) AOD403 VGS 上限與 12V 稽納是否相容。
+每條寫：結論(正確/錯誤/仍未證實)、證據、必要修法。最後一行：可否打樣。

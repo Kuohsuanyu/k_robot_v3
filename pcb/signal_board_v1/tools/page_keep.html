@@ -1,0 +1,25 @@
+<section class="alt"><h2>端子座沒有防呆，鎖線前看三件事</h2>
+<p><span>螺絲端子座方便，任何電線都能鎖。代價是也能鎖錯，而且接反 5V 或 12V 輸出會直接傷到你的裝置。</span></p>
+<table class="stack"><thead><tr><th>位置</th><th>用途</th><th>孔的順序</th><th>可用線徑</th></tr></thead><tbody>
+<tr><td data-l="位置">左邊大的 2 孔</td><td data-l="用途">12V 輸入，最多 15A</td><td data-l="孔的順序">上 +、下 −</td><td data-l="可用線徑">10 到 22 AWG，建議 14 AWG 或更粗</td></tr>
+<tr><td data-l="位置">上邊 2 孔 ×4</td><td data-l="用途">12V 輸出</td><td data-l="孔的順序">左 −、右 +</td><td data-l="可用線徑">12 到 22 AWG</td></tr>
+<tr><td data-l="位置">下邊 2 孔 ×4</td><td data-l="用途">5V 輸出</td><td data-l="孔的順序">左 +、右 −</td><td data-l="可用線徑">16 到 26 AWG</td></tr>
+<tr><td data-l="位置">下邊 3 孔</td><td data-l="用途">3.3V 輸出</td><td data-l="孔的順序">+、−、−</td><td data-l="可用線徑">16 到 26 AWG</td></tr>
+<tr><td data-l="位置">右邊 3 孔 ×4</td><td data-l="用途">CAN</td><td data-l="孔的順序">上 G、中 L、下 H</td><td data-l="可用線徑">16 到 26 AWG，雙絞</td></tr></tbody></table>
+<ol style="margin-top:18px"><li>看板上印的電壓，再看正負號。</li><li>多股細線先壓針形端子，避免散開碰到隔壁。</li><li>鎖緊後輕拉一下。機器人會震動，跑一陣子要再鎖一次。</li></ol></section><!--cut--><div class="stack4">
+<div style="background:#f2b632"><b>頂層</b><span>放零件，加上 12V 與 5V 的大片銅，電流大就用整片銅，不用細線。</span></div>
+<div style="background:#a9d3bd"><b>內層 1</b><span>整片 GND，給訊號最短的回家路，也擋雜訊。</span></div>
+<div style="background:#f3a08f"><b>內層 2</b><span>12V、5V、3.3V 電源面。</span></div>
+<div style="background:#9dc6f2"><b>底層</b><span>訊號線與 GND。小圓孔（過孔）把各層接起來，也幫忙導熱。</span></div></div><!--cut--><footer><h2>使用前必看</h2><div class="pair"><ul>
+<li>不可接 48V，輸入範圍 11 到 13.2V。</li>
+<li>電路可以熱插拔，但螺絲端子座不要帶電鎖線，線頭碰到隔壁會短路。請在線上加防呆插頭或開關。</li>
+<li>JetPack 6 沒有內建 gs_usb 驅動，要自己編核心模組，否則 Jetson 看不到 can0 到 can3。</li>
+<li>先確認你的 Jetson 載板能吃 12V 輸入。</li>
+<li>CAN 接頭的 GND 只當訊號參考，馬達的大電流要另外走粗線。</li>
+<li>CH334R 早期批次可能沒有 MTT（讓兩顆 MCU 不必排隊的功能），到貨後要確認。</li></ul>
+<div><h3>參考的開源專案與規格書</h3><ul>
+<li><a href="https://github.com/linux-automation/candleLightFD">candleLightFD</a>：USB 轉 CAN 電路與腳位</li>
+<li><a href="https://github.com/CANnectivity/cannectivity">CANnectivity</a>：韌體</li>
+<li><a href="https://github.com/pollen-robotics/power-supply-board">pollen-robotics power-supply-board</a>：多路供電概念</li>
+<li><a href="https://github.com/Roboparty/RP1_hardware">RP1_hardware</a>、<a href="https://github.com/mjbots/power_dist">mjbots power_dist</a>：分段與保護做法</li>
+<li>TI <a href="https://www.ti.com/lit/ds/symlink/tps2595.pdf">TPS2595</a>、<a href="https://www.ti.com/lit/ds/symlink/tps56637.pdf">TPS56637</a>：電源電路與公式</li></ul></div></div></footer>

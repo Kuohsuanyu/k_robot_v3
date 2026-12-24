@@ -1,0 +1,373 @@
+# 零件位置 (mm, 板左上角為原點) ref x y rot
+C1 112.5 12.5 0
+C100 110.2 37.9 0
+C101 110.2 39.7 0
+C102 112.6 29.0 180
+C103 112.6 30.8 180
+C104 112.6 27.2 180
+C105 114.6 38.4 0
+C110 110.2 79.9 0
+C111 110.2 81.7 0
+C112 112.6 71.0 180
+C113 112.6 72.8 180
+C114 112.6 69.2 180
+C115 114.6 80.4 0
+C2 101.5 20.8 90
+C200 144.6 24.8 0
+C201 133.4 23.0 90
+C202 144.6 44.8 0
+C203 133.4 43.0 90
+C204 144.6 64.8 0
+C205 133.4 63.0 90
+C206 144.6 84.8 0
+C207 133.4 83.0 90
+C3 103.3 20.8 90
+C300 33.5 36.0 0
+C301 48.5 36.0 0
+C302 60.0 33.0 0
+C4 98.0 18.5 0
+C400 38.8 26.6 0
+C401 31.6 24.2 180
+C402 39.3 18.0 90
+C410 54.8 26.6 0
+C411 47.6 24.2 180
+C412 55.3 18.0 90
+C420 70.8 26.6 0
+C421 63.6 24.2 180
+C422 71.3 18.0 90
+C430 86.8 26.6 0
+C431 79.6 24.2 180
+C432 87.3 18.0 90
+C5 98.0 28.8 0
+C500 28.6 73.4 180
+C501 35.4 74.2 0
+C502 31.0 81.4 0
+C510 41.6 73.4 180
+C511 48.4 74.2 0
+C512 44.0 81.4 0
+C520 54.6 73.4 180
+C521 61.4 74.2 0
+C522 57.0 81.4 0
+C530 67.6 73.4 180
+C531 74.4 74.2 0
+C532 70.0 81.4 0
+C6 98.0 35.4 0
+C600 72.4 44.6 180
+C601 72.4 42.1 180
+C602 72.3 46.7 180
+C603 75.8 52.8 0
+C604 62.8 50.6 180
+C605 82.0 64.4 0
+C606 82.0 67.1 0
+C607 63.4 66.4 180
+C608 88.0 73.0 0
+C609 88.0 80.0 0
+D1 98.0 40.4 0
+D100 118.5 38.4 0
+D101 122.2 38.4 0
+D110 118.5 80.4 0
+D111 122.2 80.4 0
+D200 149.4 22.0 180
+D201 149.4 42.0 180
+D202 149.4 62.0 180
+D203 149.4 82.0 180
+D300 57.0 49.0 0
+D301 63.0 44.0 0
+D302 60.0 38.0 0
+D400 31.0 14.4 180
+D401 31.9 18.0 180
+D402 28.3 20.0 0
+D410 47.0 14.4 180
+D411 47.9 18.0 180
+D412 44.3 20.0 0
+D420 63.0 14.4 180
+D421 63.9 18.0 180
+D422 60.3 20.0 0
+D430 79.0 14.4 180
+D431 79.9 18.0 180
+D432 76.3 20.0 0
+D500 32.0 84.9 0
+D501 27.0 80.0 0
+D502 35.4 78.2 180
+D510 45.0 84.9 0
+D511 40.0 80.0 0
+D512 48.4 78.2 180
+D520 58.0 84.9 0
+D521 53.0 80.0 0
+D522 61.4 78.2 180
+D530 71.0 84.9 0
+D531 66.0 80.0 0
+D532 74.4 78.2 180
+D600 87.5 60.0 0
+F1 112.5 9.5 0
+F2 30.0 46.0 0
+H1 4.0 4.0 0
+H2 156.0 4.0 0
+H3 4.0 96.0 0
+H4 156.0 96.0 0
+J1 104.0 4.6 180
+J10 156.7 25.8 90
+J100 128.8 40.5 0
+J11 156.7 45.8 90
+J110 128.8 82.5 0
+J12 156.7 65.8 90
+J13 156.7 85.8 90
+J2 6.5 49.0 -90
+J400 36.5 4.4 180
+J410 52.5 4.4 180
+J420 68.5 4.4 180
+J430 84.5 4.4 180
+J500 31.0 96.5 0
+J510 44.0 96.5 0
+J520 57.0 96.5 0
+J530 70.0 96.5 0
+J600 84.2 96.5 0
+JP200 147.5 28.4 90
+JP201 147.5 48.4 90
+JP202 147.5 68.4 90
+JP203 147.5 88.4 90
+L600 72.4 61.5 -90
+Q1 46.5 46.0 180
+R1 97.5 9.0 0
+R100 118.5 40.2 180
+R101 122.2 40.2 180
+R102 120.0 44.0 0
+R110 118.5 82.2 180
+R111 122.2 82.2 180
+R112 120.0 86.0 0
+R2 97.5 11.0 0
+R200 133.4 19.0 90
+R201 143.2 28.4 0
+R202 133.4 39.0 90
+R203 143.2 48.4 0
+R204 133.4 59.0 90
+R205 143.2 68.4 0
+R206 133.4 79.0 90
+R207 143.2 88.4 0
+R3 98.0 38.4 0
+R300 57.0 51.6 0
+R301 60.0 36.0 0
+R400 31.6 27.8 180
+R401 31.6 26.0 180
+R402 31.6 22.2 180
+R403 28.3 18.0 0
+R404 31.9 20.0 0
+R410 47.6 27.8 180
+R411 47.6 26.0 180
+R412 47.6 22.2 180
+R413 44.3 18.0 0
+R414 47.9 20.0 0
+R420 63.6 27.8 180
+R421 63.6 26.0 180
+R422 63.6 22.2 180
+R423 60.3 18.0 0
+R424 63.9 20.0 0
+R430 79.6 27.8 180
+R431 79.6 26.0 180
+R432 79.6 22.2 180
+R433 76.3 18.0 0
+R434 79.9 20.0 0
+R500 35.4 70.6 0
+R501 35.4 72.4 0
+R502 35.4 76.2 0
+R503 27.0 78.2 180
+R504 35.4 80.0 0
+R510 48.4 70.6 0
+R511 48.4 72.4 0
+R512 48.4 76.2 0
+R513 40.0 78.2 180
+R514 48.4 80.0 0
+R520 61.4 70.6 0
+R521 61.4 72.4 0
+R522 61.4 76.2 0
+R523 53.0 78.2 180
+R524 61.4 80.0 0
+R530 74.4 70.6 0
+R531 74.4 72.4 0
+R532 74.4 76.2 0
+R533 66.0 78.2 180
+R534 74.4 80.0 0
+R600 66.6 48.8 0
+R601 62.8 48.8 180
+R602 66.6 52.4 180
+R603 66.6 50.6 0
+R604 62.8 52.4 0
+R605 87.5 62.0 0
+SW100 113.0 45.5 0
+SW110 113.0 87.5 0
+U1 104.0 13.5 90
+U10 120.0 31.0 0
+U11 120.0 73.0 0
+U2 104.0 27.0 0
+U20 139.0 22.0 0
+U21 139.0 42.0 0
+U22 139.0 62.0 0
+U23 139.0 82.0 0
+U3 98.0 32.0 0
+U400 35.0 25.0 90
+U410 51.0 25.0 90
+U420 67.0 25.0 90
+U430 83.0 25.0 90
+U500 32.0 75.0 -90
+U510 45.0 75.0 -90
+U520 58.0 75.0 -90
+U530 71.0 75.0 -90
+U600 72.0 50.0 0
+U601 88.0 76.4 0
+Y1 97.6 23.0 0
+Y10 110.2 34.8 0
+Y11 110.2 76.8 0
+
+# 各網路走線: 層:最小寬/總長mm, 過孔數
++12V: F.Cu min0.50/len3.2 vias181
++3V3: F.Cu min0.20/len85.8 vias19
++5V: F.Cu min0.50/len46.3; B.Cu min0.50/len161.1 vias132
++5V_USB: F.Cu min0.15/len48.2; B.Cu min0.20/len114.5 vias7
+12V_FUSED:  vias52
+12V_OUT1: F.Cu min0.50/len9.6 vias0
+12V_OUT2: F.Cu min0.50/len4.6; B.Cu min0.50/len3.5 vias2
+12V_OUT3: F.Cu min0.50/len9.6 vias0
+12V_OUT4: F.Cu min0.50/len9.6 vias0
+3V3_OUT: F.Cu min0.50/len11.4; B.Cu min0.50/len16.5 vias1
+5V_OUT1: F.Cu min0.50/len2.4 vias0
+5V_OUT2: F.Cu min0.50/len2.4 vias0
+5V_OUT3: F.Cu min0.50/len2.4 vias0
+5V_OUT4: F.Cu min0.50/len2.4 vias0
+CH1_H: F.Cu min0.20/len27.2 vias0
+CH1_L: F.Cu min0.20/len16.3; B.Cu min0.20/len8.6 vias1
+CH1_RX: F.Cu min0.20/len16.8 vias0
+CH1_S: F.Cu min0.20/len14.1; B.Cu min0.20/len13.2 vias2
+CH1_TX: F.Cu min0.20/len15.9; B.Cu min0.20/len2.3 vias2
+CH2_H: F.Cu min0.20/len26.2 vias0
+CH2_L: F.Cu min0.20/len16.9; B.Cu min0.20/len9.2 vias1
+CH2_RX: F.Cu min0.20/len16.9; B.Cu min0.20/len7.4 vias2
+CH2_S: F.Cu min0.20/len22.7 vias0
+CH2_TX: F.Cu min0.20/len18.6 vias0
+CH3_H: F.Cu min0.20/len26.1 vias0
+CH3_L: F.Cu min0.20/len16.3; B.Cu min0.20/len8.2 vias1
+CH3_RX: F.Cu min0.20/len18.6 vias0
+CH3_S: F.Cu min0.20/len31.2 vias0
+CH3_TX: F.Cu min0.20/len18.8 vias0
+CH4_H: F.Cu min0.20/len30.0; B.Cu min0.20/len7.8 vias2
+CH4_L: F.Cu min0.20/len18.0; B.Cu min0.20/len9.1 vias1
+CH4_RX: F.Cu min0.20/len12.9; B.Cu min0.20/len6.8 vias2
+CH4_S: F.Cu min0.20/len22.4 vias0
+CH4_TX: F.Cu min0.20/len17.4 vias0
+FB_5V: F.Cu min0.20/len11.8 vias0
+GND: F.Cu min0.25/len188.2 vias899
+HUB_VDD33: F.Cu min0.20/len12.0; B.Cu min0.20/len4.6 vias2
+HUB_XI: F.Cu min0.20/len7.2 vias0
+HUB_XO: F.Cu min0.20/len5.3 vias0
+MCU1_LED_RX: F.Cu min0.20/len3.4 vias0
+MCU1_LED_TX: F.Cu min0.20/len4.9 vias0
+MCU1_NRST: F.Cu min0.20/len7.3; B.Cu min0.20/len16.6 vias1
+MCU1_OSC_IN: F.Cu min0.20/len7.8; B.Cu min0.20/len7.1 vias2
+MCU1_OSC_OUT: F.Cu min0.20/len11.8 vias0
+MCU1_SWCLK: F.Cu min0.20/len16.5; B.Cu min0.20/len15.5 vias1
+MCU1_SWDIO: F.Cu min0.20/len2.9; B.Cu min0.20/len13.7 vias1
+MCU2_LED_RX: F.Cu min0.20/len3.3 vias0
+MCU2_LED_TX: F.Cu min0.20/len4.9 vias0
+MCU2_NRST: F.Cu min0.20/len24.9 vias0
+MCU2_OSC_IN: F.Cu min0.20/len7.5; B.Cu min0.20/len3.2 vias2
+MCU2_OSC_OUT: F.Cu min0.20/len8.0; B.Cu min0.20/len5.6 vias2
+MCU2_SWCLK: F.Cu min0.20/len8.0; B.Cu min0.20/len23.0 vias2
+MCU2_SWDIO: F.Cu min0.20/len6.0; B.Cu min0.20/len13.0 vias1
+Net-(C604-Pad1): F.Cu min0.20/len1.8 vias0
+Net-(D1-A): F.Cu min0.20/len2.0 vias0
+Net-(D100-A): F.Cu min0.20/len2.5 vias0
+Net-(D101-A): F.Cu min0.20/len2.5 vias0
+Net-(D110-A): F.Cu min0.20/len2.5 vias0
+Net-(D111-A): F.Cu min0.20/len2.5 vias0
+Net-(D300-A): F.Cu min0.20/len10.3 vias0
+Net-(D302-A): F.Cu min0.20/len2.0 vias0
+Net-(D401-A): F.Cu min0.20/len2.0 vias0
+Net-(D402-A): F.Cu min0.20/len2.0 vias0
+Net-(D402-K): F.Cu min0.20/len9.9 vias0
+Net-(D411-A): F.Cu min0.20/len2.0 vias0
+Net-(D412-A): F.Cu min0.20/len2.0 vias0
+Net-(D412-K): F.Cu min0.20/len8.1; B.Cu min0.20/len2.0 vias2
+Net-(D421-A): F.Cu min0.20/len2.0 vias0
+Net-(D422-A): F.Cu min0.20/len2.0 vias0
+Net-(D422-K): F.Cu min0.20/len10.3 vias0
+Net-(D431-A): F.Cu min0.20/len2.0 vias0
+Net-(D432-A): F.Cu min0.20/len2.0 vias0
+Net-(D432-K): F.Cu min0.20/len10.6 vias0
+Net-(D501-A): F.Cu min0.20/len2.5 vias0
+Net-(D502-A): F.Cu min0.20/len1.8 vias0
+Net-(D502-K): F.Cu min0.20/len5.6 vias0
+Net-(D511-A): F.Cu min0.20/len2.5 vias0
+Net-(D512-A): F.Cu min0.20/len1.8 vias0
+Net-(D512-K): F.Cu min0.20/len5.6 vias0
+Net-(D521-A): F.Cu min0.20/len2.5 vias0
+Net-(D522-A): F.Cu min0.20/len1.8 vias0
+Net-(D522-K): F.Cu min0.20/len5.6 vias0
+Net-(D531-A): F.Cu min0.20/len2.5 vias0
+Net-(D532-A): F.Cu min0.20/len1.8 vias0
+Net-(D532-K): F.Cu min0.20/len5.6 vias0
+Net-(D600-A): F.Cu min0.20/len2.0 vias0
+Net-(JP200-A): F.Cu min0.20/len2.8 vias0
+Net-(JP201-A): F.Cu min0.20/len2.8 vias0
+Net-(JP202-A): F.Cu min0.20/len2.8 vias0
+Net-(JP203-A): F.Cu min0.20/len2.8 vias0
+Net-(R102-Pad2): F.Cu min0.20/len11.4 vias0
+Net-(R112-Pad2): F.Cu min0.20/len11.4 vias0
+Net-(U400-EN_UVLO): F.Cu min0.20/len5.4 vias0
+Net-(U400-ILM): F.Cu min0.20/len3.2 vias0
+Net-(U400-dVdt): F.Cu min0.20/len2.6 vias0
+Net-(U410-EN_UVLO): F.Cu min0.20/len5.4 vias0
+Net-(U410-ILM): F.Cu min0.20/len3.3 vias0
+Net-(U410-dVdt): F.Cu min0.20/len2.6 vias0
+Net-(U420-EN_UVLO): F.Cu min0.20/len5.4 vias0
+Net-(U420-ILM): F.Cu min0.20/len3.3 vias0
+Net-(U420-dVdt): F.Cu min0.20/len2.6 vias0
+Net-(U430-EN_UVLO): F.Cu min0.20/len5.4 vias0
+Net-(U430-ILM): F.Cu min0.20/len3.3 vias0
+Net-(U430-dVdt): F.Cu min0.20/len2.6 vias0
+Net-(U500-EN_UVLO): F.Cu min0.20/len5.7 vias0
+Net-(U500-ILM): F.Cu min0.20/len2.9 vias0
+Net-(U500-dVdt): F.Cu min0.20/len1.9 vias0
+Net-(U510-EN_UVLO): F.Cu min0.20/len5.6 vias0
+Net-(U510-ILM): F.Cu min0.20/len2.9 vias0
+Net-(U510-dVdt): F.Cu min0.20/len1.9 vias0
+Net-(U520-EN_UVLO): F.Cu min0.20/len5.7 vias0
+Net-(U520-ILM): F.Cu min0.20/len2.9 vias0
+Net-(U520-dVdt): F.Cu min0.20/len1.9 vias0
+Net-(U530-EN_UVLO): F.Cu min0.20/len5.6 vias0
+Net-(U530-ILM): F.Cu min0.20/len2.9 vias0
+Net-(U530-dVdt): F.Cu min0.20/len1.9 vias0
+Net-(U600-BOOT): F.Cu min0.20/len2.7 vias0
+Net-(U600-EN): F.Cu min0.20/len7.4; B.Cu min0.20/len5.0 vias2
+USB_CC1: F.Cu min0.20/len6.8; B.Cu min0.20/len8.5 vias2
+USB_CC2: F.Cu min0.20/len13.3 vias0
+USB_DS1_N: F.Cu min0.20/len11.6; B.Cu min0.20/len8.6 vias2
+USB_DS1_P: F.Cu min0.20/len11.4; B.Cu min0.20/len8.7 vias2
+USB_DS2_N: F.Cu min0.20/len6.1; B.Cu min0.20/len48.9 vias2
+USB_DS2_P: F.Cu min0.20/len9.9; B.Cu min0.20/len43.3 vias2
+USB_N: F.Cu min0.20/len11.5; B.Cu min0.20/len19.8 vias3
+USB_P: F.Cu min0.20/len12.9; B.Cu min0.20/len19.5 vias3
+VBUS_USB: F.Cu min0.50/len18.3 vias0
+VIN_RAW:  vias76
+
+# 鋪銅: net layer 填滿面積mm2 邊界框
+12V_OUT1 F.Cu 132 (32.0,2.6)-(40.4,24.4)
+12V_OUT2 F.Cu 132 (48.0,2.6)-(56.4,24.4)
+5V_OUT2 F.Cu 63 (41.8,75.6)-(45.4,98.0)
+GND F.Cu 25 (69.0,41.3)-(72.2,50.4)
+SW F.Cu 38 (69.3,50.4)-(77.4,58.0)
+5V_OUT4 F.Cu 63 (67.8,75.6)-(71.4,98.0)
+12V_OUT3 F.Cu 133 (64.0,2.6)-(72.4,24.4)
+12V_OUT4 F.Cu 133 (80.0,2.6)-(88.4,24.4)
+5V_OUT3 F.Cu 63 (54.8,75.6)-(58.4,98.0)
+5V_OUT1 F.Cu 63 (28.8,75.6)-(32.4,98.0)
+12V_FUSED F.Cu 251 (30.6,42.6)-(49.3,56.0)
+GND F.Cu 10632 (0.5,0.5)-(159.5,99.5)
++5V F.Cu 649 (26.0,63.0)-(92.0,74.2)
++12V F.Cu 1112 (26.0,25.4)-(94.0,50.6)
+VIN_RAW F.Cu 282 (4.4,43.3)-(29.4,54.6)
+12V_FUSED B.Cu 239 (30.6,42.6)-(54.0,56.0)
+VIN_RAW B.Cu 282 (4.4,43.3)-(29.4,54.6)
+GND B.Cu 14219 (0.5,0.5)-(159.5,99.5)
+GND In1.Cu 15005 (0.5,0.5)-(159.5,99.5)
++5V In2.Cu 2031 (24.0,57.5)-(94.0,88.0)
++12V In2.Cu 2914 (24.0,12.0)-(94.0,56.5)
++3V3 In2.Cu 4329 (95.5,14.0)-(152.0,96.0)

@@ -1,0 +1,6 @@
+第四輪唯讀複核，只看上一輪 (review/codex_熱插拔審查_20261224.md) 三個問題的修正。只讀 review/netlist.txt，不要改檔、不要讀 .kicad_*。
+修正：
+1. 逆流：Q1 由 P-MOS 改為 AOD2606 (60V N-MOS，S=12V_FUSED，D=12V_PROT) + U301 LM74700QDBVRQ1 理想二極體 (ANODE/EN=12V_FUSED，CATHODE=12V_PROT，C308 100nF VCAP–ANODE，C309 100nF 輸入，C303 100nF 輸出)。原 R300/D300 刪除。
+2. 未供電 PG：有了逆流阻斷後，拔除輸入或輸入短路時 12V_PROT 由 +12V 大電容經 U300 導通的 FET 或本體二極體維持，因此只要 +12V 高到足以讓下游 EN 開啟 (>約7.9V)，U300 VIN 仍 >約7V，PG 有主動下拉能力。請判斷此推論是否成立。
+3. C307 刪除，NRETRY 懸空 = 4 次。
+請查原廠規格書 (附網址頁次) 確認：LM74700 DBV 腳號與接法、AOD2606 VDS/VGS/Ciss 與 VCAP 容量是否合適、反接時各元件耐壓、輸入短路時的反應、與 D301 SMCJ15A 及 U300 串接有無新問題。只列真問題，區分阻擋/應修/可接受。最後一行：電路可否打樣。
