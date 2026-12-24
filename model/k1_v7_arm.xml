@@ -1,0 +1,116 @@
+<!-- 由 step2_build.py 自動產生（來源 place_elec.json, 2026-12-23 版 CAD），不要手改 -->
+<mujoco model="k1_v7_arm">
+<compiler angle="radian" meshdir="meshes" autolimits="true"/>
+<option timestep="0.0025" integrator="implicitfast" cone="elliptic" impratio="10"/>
+<default><joint axis="0 1 0" damping="0.1" frictionloss="0.2"/><geom solref="0.01 1"/><default class="visual"><geom type="mesh" contype="0" conaffinity="0" group="2" mass="0"/></default><default class="col"><geom group="3" rgba="0.8 0.2 0.2 0.3" contype="1" conaffinity="2" friction="0.6 0.005 0.0001"/></default><default class="tire"><geom group="3" rgba="0.2 0.2 0.8 0.3" contype="1" conaffinity="2" condim="4" friction="0.9 0.01 0.001" solref="0.012 0.8"/></default></default>
+<asset>
+<mesh name="base_graphite" file="base_graphite.stl"/>
+<mesh name="base_motor" file="base_motor.stl"/>
+<mesh name="base_white" file="base_white.stl"/>
+<mesh name="base_accent" file="base_accent.stl"/>
+<mesh name="base_green" file="base_green.stl"/>
+<mesh name="base_alu" file="base_alu.stl"/>
+<mesh name="thigh_L_motor" file="thigh_L_motor.stl"/>
+<mesh name="thigh_L_alu" file="thigh_L_alu.stl"/>
+<mesh name="thigh_L_accent" file="thigh_L_accent.stl"/>
+<mesh name="thigh_L_steel" file="thigh_L_steel.stl"/>
+<mesh name="thigh_L_tube" file="thigh_L_tube.stl"/>
+<mesh name="shank_L_motor" file="shank_L_motor.stl"/>
+<mesh name="shank_L_alu" file="shank_L_alu.stl"/>
+<mesh name="shank_L_tube" file="shank_L_tube.stl"/>
+<mesh name="shank_L_steel" file="shank_L_steel.stl"/>
+<mesh name="shank_L_graphite" file="shank_L_graphite.stl"/>
+<mesh name="wheel_L_motor" file="wheel_L_motor.stl"/>
+<mesh name="wheel_L_rubber" file="wheel_L_rubber.stl"/>
+<mesh name="wheel_L_alu" file="wheel_L_alu.stl"/>
+<mesh name="wheel_L_steel" file="wheel_L_steel.stl"/>
+<mesh name="thigh_R_motor" file="thigh_R_motor.stl"/>
+<mesh name="thigh_R_alu" file="thigh_R_alu.stl"/>
+<mesh name="thigh_R_accent" file="thigh_R_accent.stl"/>
+<mesh name="thigh_R_steel" file="thigh_R_steel.stl"/>
+<mesh name="thigh_R_tube" file="thigh_R_tube.stl"/>
+<mesh name="shank_R_motor" file="shank_R_motor.stl"/>
+<mesh name="shank_R_alu" file="shank_R_alu.stl"/>
+<mesh name="shank_R_tube" file="shank_R_tube.stl"/>
+<mesh name="shank_R_steel" file="shank_R_steel.stl"/>
+<mesh name="shank_R_graphite" file="shank_R_graphite.stl"/>
+<mesh name="wheel_R_motor" file="wheel_R_motor.stl"/>
+<mesh name="wheel_R_rubber" file="wheel_R_rubber.stl"/>
+<mesh name="wheel_R_alu" file="wheel_R_alu.stl"/>
+<mesh name="wheel_R_steel" file="wheel_R_steel.stl"/>
+<mesh name="arm_accent" file="arm_accent.stl"/>
+<mesh name="arm_graphite" file="arm_graphite.stl"/>
+<mesh name="arm_motor" file="arm_motor.stl"/>
+<mesh name="arm_alu" file="arm_alu.stl"/>
+<mesh name="arm_tube" file="arm_tube.stl"/>
+</asset>
+<worldbody>
+<body name="base_link" pos="0 0 0.69400"><freejoint name="root"/><inertial pos="0.03524 0.0117062 0.251148" mass="19.62754" fullinertia="0.769365 0.875873 0.31281 -0.0206283 -0.165403 -0.0567785"/>
+<geom class="visual" mesh="base_graphite" rgba="0.16 0.17 0.19 1"/>
+<geom class="visual" mesh="base_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="base_white" rgba="0.93 0.94 0.95 1"/>
+<geom class="visual" mesh="base_accent" rgba="1 0.45 0.08 1"/>
+<geom class="visual" mesh="base_green" rgba="0.1 0.36 0.22 1"/>
+<geom class="visual" mesh="base_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="arm_accent" rgba="1 0.45 0.08 1"/>
+<geom class="visual" mesh="arm_graphite" rgba="0.16 0.17 0.19 1"/>
+<geom class="visual" mesh="arm_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="arm_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="arm_tube" rgba="0.09 0.09 0.1 1"/>
+<geom name="col_box" class="col" type="box" pos="0 0 0.231" size="0.12 0.175 0.126"/>
+<geom name="col_hip" class="col" type="cylinder" fromto="0 -0.095 0 0 0.095 0" size="0.066"/>
+<geom name="col_arm" class="col" type="box" pos="0.14941 0.024 0.486497" size="0.22941 0.104 0.178497"/>
+<site name="imu" pos="0 -0.037 0.205" size="0.01"/><site name="lidar" pos="0.09 0 0.417" size="0.02" rgba="0 1 0 1"/>
+<body name="thigh_L" pos="0 0.12600 0"><joint name="hip_L" range="0.0872665 1.74533" armature="0.04000" frictionloss="0.2"/><inertial pos="-0.00237584 -0.00377029 -0.0750313" mass="4.38120" fullinertia="0.0744124 0.0748842 0.00795914 0.000516282 -0.000277447 0.0057604"/>
+<geom class="visual" mesh="thigh_L_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="thigh_L_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="thigh_L_accent" rgba="1 0.45 0.08 1"/>
+<geom class="visual" mesh="thigh_L_steel" rgba="0.45 0.47 0.5 1"/>
+<geom class="visual" mesh="thigh_L_tube" rgba="0.09 0.09 0.1 1"/>
+<geom name="col_km_L" class="col" type="cylinder" fromto="0 -0.0250 0 0 0.0450 0" size="0.066"/><geom name="col_th_L" class="col" type="capsule" fromto="0 0 -0.07 0 0 -0.30" size="0.027"/>
+<body name="shank_L" pos="0 0.05480 -0.32000"><joint name="knee_L" range="-2.44346 -0.663225" armature="0.04017" frictionloss="0.2"/><inertial pos="9.57263e-05 -0.000277695 -0.185648" mass="2.27056" fullinertia="0.0474665 0.0479133 0.00178711 -1.19789e-06 4.32983e-05 -0.000224342"/>
+<geom class="visual" mesh="shank_L_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="shank_L_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="shank_L_tube" rgba="0.09 0.09 0.1 1"/>
+<geom class="visual" mesh="shank_L_steel" rgba="0.45 0.47 0.5 1"/>
+<geom class="visual" mesh="shank_L_graphite" rgba="0.16 0.17 0.19 1"/>
+<geom name="col_sh_L" class="col" type="capsule" fromto="0 0 -0.02 0 0 -0.25" size="0.027"/>
+<body name="wheel_L" pos="0 0.09560 -0.32000"><joint name="wheel_L" armature="0.020" damping="0.02" frictionloss="0.1"/><inertial pos="-2.06627e-08 -0.0117369 3.37347e-08" mass="2.05855" fullinertia="0.0568274 0.110838 0.0568277 -1.59763e-09 1.82509e-07 1.42058e-09"/>
+<geom class="visual" mesh="wheel_L_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="wheel_L_rubber" rgba="0.06 0.06 0.06 1"/>
+<geom class="visual" mesh="wheel_L_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="wheel_L_steel" rgba="0.45 0.47 0.5 1"/>
+<geom name="tire_L" class="tire" type="cylinder" quat="0.70710678 0.70710678 0 0" size="0.2540 0.0120"/></body></body></body>
+<body name="thigh_R" pos="0 -0.12600 0"><joint name="hip_R" range="0.0872665 1.74533" armature="0.04000" frictionloss="0.2"/><inertial pos="-0.00238678 0.00378974 -0.0744694" mass="4.35873" fullinertia="0.0740077 0.0744724 0.0079512 -0.000516634 -0.000283496 -0.00575112"/>
+<geom class="visual" mesh="thigh_R_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="thigh_R_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="thigh_R_accent" rgba="1 0.45 0.08 1"/>
+<geom class="visual" mesh="thigh_R_steel" rgba="0.45 0.47 0.5 1"/>
+<geom class="visual" mesh="thigh_R_tube" rgba="0.09 0.09 0.1 1"/>
+<geom name="col_km_R" class="col" type="cylinder" fromto="0 0.0250 0 0 -0.0450 0" size="0.066"/><geom name="col_th_R" class="col" type="capsule" fromto="0 0 -0.07 0 0 -0.30" size="0.027"/>
+<body name="shank_R" pos="0 -0.05480 -0.32000"><joint name="knee_R" range="-2.44346 -0.663225" armature="0.04017" frictionloss="0.2"/><inertial pos="9.62006e-05 0.000278827 -0.186208" mass="2.25933" fullinertia="0.0473217 0.0477648 0.00178335 1.19517e-06 4.31827e-05 0.000224046"/>
+<geom class="visual" mesh="shank_R_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="shank_R_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="shank_R_tube" rgba="0.09 0.09 0.1 1"/>
+<geom class="visual" mesh="shank_R_steel" rgba="0.45 0.47 0.5 1"/>
+<geom class="visual" mesh="shank_R_graphite" rgba="0.16 0.17 0.19 1"/>
+<geom name="col_sh_R" class="col" type="capsule" fromto="0 0 -0.02 0 0 -0.25" size="0.027"/>
+<body name="wheel_R" pos="0 -0.09560 -0.32000"><joint name="wheel_R" armature="0.020" damping="0.02" frictionloss="0.1"/><inertial pos="2.06627e-08 0.0117369 3.37347e-08" mass="2.05855" fullinertia="0.0568274 0.110838 0.0568277 -1.59763e-09 -1.82509e-07 -1.42058e-09"/>
+<geom class="visual" mesh="wheel_R_motor" rgba="0.1 0.1 0.11 1"/>
+<geom class="visual" mesh="wheel_R_rubber" rgba="0.06 0.06 0.06 1"/>
+<geom class="visual" mesh="wheel_R_alu" rgba="0.74 0.77 0.81 1"/>
+<geom class="visual" mesh="wheel_R_steel" rgba="0.45 0.47 0.5 1"/>
+<geom name="tire_R" class="tire" type="cylinder" quat="0.70710678 0.70710678 0 0" size="0.2540 0.0120"/></body></body></body>
+</body>
+</worldbody>
+<actuator>
+<motor name="hip_L" joint="hip_L" ctrlrange="-96 96"/>
+<motor name="knee_L" joint="knee_L" ctrlrange="-96 96"/>
+<motor name="wheel_L" joint="wheel_L" ctrlrange="-48 48"/>
+<motor name="hip_R" joint="hip_R" ctrlrange="-96 96"/>
+<motor name="knee_R" joint="knee_R" ctrlrange="-96 96"/>
+<motor name="wheel_R" joint="wheel_R" ctrlrange="-48 48"/>
+</actuator>
+<sensor><framequat name="quat" objtype="site" objname="imu"/><gyro name="gyro" site="imu"/><accelerometer name="acc" site="imu"/><velocimeter name="vel" site="imu"/></sensor>
+<keyframe><key name="stand" qpos="0 0 0.69400 1 0 0 0 0.812756 -1.62551 0 0.812756 -1.62551 0"/></keyframe>
+</mujoco>

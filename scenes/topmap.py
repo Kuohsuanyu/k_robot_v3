@@ -1,0 +1,12 @@
+# 場域俯視高度圖：python topmap.py <場域.npz> <輸出前綴> [cx cy 半邊長] ；只用 CPU
+# 每格由 2.0 m 高（相對附近地面）往下打光線，得到可走表面；標出 4 cm 以上的高度落差
+import sys, numpy as np, open3d as o3d, cv2
+q = np.load(sys.argv[1]); V, F = q["v"], q["f"]; out = sys.argv[2]; a = [float(x) for x in sys.argv[3:6]]; lo, hi = V.min(0), V.max(0); cx, cy, h = a if a else ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, max(hi - lo) / 2); n = 1400
+sc = o3d.t.geometry.RaycastingScene(nthreads=4); sc.add_triangles(o3d.core.Tensor(V), o3d.core.Tensor(F.astype(np.uint32))); xs = np.linspace(cx - h, cx + h, n); X, Y = np.meshgrid(xs, np.linspace(cy + h, cy - h, n))
+def down(z0): r = np.stack([X, Y, np.broadcast_to(z0, X.shape), 0 * X, 0 * X, 0 * X - 1], -1).astype(np.float32); r = sc.cast_rays(o3d.core.Tensor(r), nthreads=4); return np.broadcast_to(z0, X.shape) - r["t_hit"].numpy(), r["primitive_normals"].numpy()[..., 2], r["geometry_ids"].numpy(), r["primitive_ids"].numpy()
+KW = ("street", "pav", "ground", "cobble", "floor", "road", "sidewalk"); gm = [i for i, s in enumerate(q["mn"]) if any(w in s.lower() for w in KW)]; ff = F[np.isin(q["m"], gm)]; g0 = float(np.median(V[ff.ravel(), 2])) if len(ff) else float(np.median(V[:, 2])); print("地面類材質", [str(q["mn"][i]) for i in gm])
+z, nz, _, pid = down(g0 + 2.); print("地面約", round(g0, 2), "；格距 %.3f m" % (2 * h / n)); ok = np.isfinite(z); z = np.where(ok, z, np.nan); d = np.zeros_like(z); d[:, 1:] = np.maximum(d[:, 1:], abs(np.diff(z, axis=1))); d[1:] = np.maximum(d[1:], abs(np.diff(z, axis=0)))
+c = np.clip((z - g0 + 1.) / 2.2 * 255, 0, 255); I = cv2.applyColorMap(np.nan_to_num(c).astype(np.uint8), cv2.COLORMAP_VIRIDIS); I[~ok] = 0; I[(d > .04) & (d < .22)] = (255, 255, 255); I[d >= .22] = (40, 40, 220); st = 10 if h > 30 else 2 if h > 6 else 1
+for v in np.arange(np.ceil((cx - h) / st) * st, cx + h, st): k = int((v - cx + h) / (2 * h) * n); cv2.line(I, (k, 0), (k, 12), (255, 255, 255), 1); cv2.putText(I, "%g" % v, (k + 2, 24), 0, .45, (255, 255, 255), 1)
+for v in np.arange(np.ceil((cy - h) / st) * st, cy + h, st): k = int((cy + h - v) / (2 * h) * n); cv2.line(I, (0, k), (12, k), (255, 255, 255), 1); cv2.putText(I, "%g" % v, (14, k + 4), 0, .45, (255, 255, 255), 1)
+cv2.imencode(".png", I)[1].tofile(out + ".png"); np.savez_compressed(out + ".npz", z=z.astype(np.float32), cx=cx, cy=cy, h=h, g0=g0); u, k = np.unique(q["m"][pid[ok & (abs(z - g0) < 1)]], return_counts=True); print("地面材質", [(str(q["mn"][i]), int(j)) for i, j in sorted(zip(u, k), key=lambda t: -t[1])[:12]])

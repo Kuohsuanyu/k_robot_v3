@@ -46,3 +46,7 @@ tools/logs/
 
 # 硬體世代封存 (retrain_all.py --archive)
 sim/rl/runs/_gen/
+
+# v7：訓練中間檔與臨時測試輸出
+train/runs/
+results/*_test.json

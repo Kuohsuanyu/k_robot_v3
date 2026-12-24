@@ -1,0 +1,3 @@
+# 從 MuJoCo-LiDAR 套件取 Mid-360 掃描軌跡，存成 Isaac Sim 用的角度檔。（MuJoCo 環境） 執行：python pattern.py [組數]
+import os, sys, numpy as np; from mujoco_lidar import scan_gen
+G = scan_gen.LivoxGenerator("mid360"); S = int(sys.argv[1]) if len(sys.argv) > 1 else 4; A = [[np.asarray(v, float).copy() for v in G.sample_ray_angles()] for _ in range(S)]; n = min(len(a[0]) for a in A); az = np.degrees(np.array([a[0][:n] for a in A])); az = (az + 180) % 360 - 180; el = np.degrees(np.array([a[1][:n] for a in A])); np.savez(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mid360.npz"), az=az.astype(np.float32), el=el.astype(np.float32)); print(az.shape, "方位", az.min().round(1), az.max().round(1), "仰角", el.min().round(1), el.max().round(1), "各組不同", not np.allclose(az[0], az[-1]))

@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<robot name="k1_v7_arm">
+<link name="base_link"><inertial><origin xyz="0.03524 0.0117062 0.251148"/><mass value="19.62754"/><inertia ixx="0.769365" iyy="0.875873" izz="0.31281" ixy="-0.0206283" ixz="-0.165403" iyz="-0.0567785"/></inertial>
+<visual><geometry><mesh filename="meshes/base_graphite.stl"/></geometry><material name="graphite"><color rgba="0.16 0.17 0.19 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/base_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/base_white.stl"/></geometry><material name="white"><color rgba="0.93 0.94 0.95 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/base_accent.stl"/></geometry><material name="accent"><color rgba="1 0.45 0.08 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/base_green.stl"/></geometry><material name="green"><color rgba="0.1 0.36 0.22 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/base_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<collision><origin xyz="0 0 0.231"/><geometry><box size="0.24 0.35 0.252"/></geometry></collision><visual><geometry><mesh filename="meshes/arm_accent.stl"/></geometry><material name="accent"><color rgba="1 0.45 0.08 1"/></material></visual><visual><geometry><mesh filename="meshes/arm_graphite.stl"/></geometry><material name="graphite"><color rgba="0.16 0.17 0.19 1"/></material></visual><visual><geometry><mesh filename="meshes/arm_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual><visual><geometry><mesh filename="meshes/arm_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual><visual><geometry><mesh filename="meshes/arm_tube.stl"/></geometry><material name="tube"><color rgba="0.09 0.09 0.1 1"/></material></visual><collision><origin xyz="0.14941 0.024 0.486497"/><geometry><box size="0.45882 0.208 0.356994"/></geometry></collision></link>
+<link name="thigh_L"><inertial><origin xyz="-0.00237584 -0.00377029 -0.0750313"/><mass value="4.38120"/><inertia ixx="0.0744124" iyy="0.0748842" izz="0.00795914" ixy="0.000516282" ixz="-0.000277447" iyz="0.0057604"/></inertial>
+<visual><geometry><mesh filename="meshes/thigh_L_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_L_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_L_accent.stl"/></geometry><material name="accent"><color rgba="1 0.45 0.08 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_L_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_L_tube.stl"/></geometry><material name="tube"><color rgba="0.09 0.09 0.1 1"/></material></visual>
+<collision><origin xyz="0 0 -0.185"/><geometry><cylinder radius="0.027" length="0.23"/></geometry></collision></link>
+<link name="shank_L"><inertial><origin xyz="9.57263e-05 -0.000277695 -0.185648"/><mass value="2.27056"/><inertia ixx="0.0474665" iyy="0.0479133" izz="0.00178711" ixy="-1.19789e-06" ixz="4.32983e-05" iyz="-0.000224342"/></inertial>
+<visual><geometry><mesh filename="meshes/shank_L_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_L_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_L_tube.stl"/></geometry><material name="tube"><color rgba="0.09 0.09 0.1 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_L_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_L_graphite.stl"/></geometry><material name="graphite"><color rgba="0.16 0.17 0.19 1"/></material></visual>
+<collision><origin xyz="0 0 -0.135"/><geometry><cylinder radius="0.027" length="0.23"/></geometry></collision></link>
+<link name="wheel_L"><inertial><origin xyz="-2.06627e-08 -0.0117369 3.37347e-08"/><mass value="2.05855"/><inertia ixx="0.0568274" iyy="0.110838" izz="0.0568277" ixy="-1.59763e-09" ixz="1.82509e-07" iyz="1.42058e-09"/></inertial>
+<visual><geometry><mesh filename="meshes/wheel_L_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_L_rubber.stl"/></geometry><material name="rubber"><color rgba="0.06 0.06 0.06 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_L_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_L_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<collision><origin rpy="1.5707963 0 0"/><geometry><cylinder radius="0.2540" length="0.0240"/></geometry></collision></link>
+<joint name="hip_L" type="revolute"><parent link="base_link"/><child link="thigh_L"/><origin xyz="0 0.12600 0.00000"/><axis xyz="0 1 0"/><limit lower="0.08727" upper="1.74533" effort="96" velocity="20.9"/></joint>
+<joint name="knee_L" type="revolute"><parent link="thigh_L"/><child link="shank_L"/><origin xyz="0 0.05480 -0.32000"/><axis xyz="0 1 0"/><limit lower="-2.44346" upper="-0.66323" effort="96" velocity="20.9"/></joint>
+<joint name="wheel_L" type="continuous"><parent link="shank_L"/><child link="wheel_L"/><origin xyz="0 0.09560 -0.32000"/><axis xyz="0 1 0"/><limit effort="48" velocity="20.4"/></joint>
+<link name="thigh_R"><inertial><origin xyz="-0.00238678 0.00378974 -0.0744694"/><mass value="4.35873"/><inertia ixx="0.0740077" iyy="0.0744724" izz="0.0079512" ixy="-0.000516634" ixz="-0.000283496" iyz="-0.00575112"/></inertial>
+<visual><geometry><mesh filename="meshes/thigh_R_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_R_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_R_accent.stl"/></geometry><material name="accent"><color rgba="1 0.45 0.08 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_R_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/thigh_R_tube.stl"/></geometry><material name="tube"><color rgba="0.09 0.09 0.1 1"/></material></visual>
+<collision><origin xyz="0 0 -0.185"/><geometry><cylinder radius="0.027" length="0.23"/></geometry></collision></link>
+<link name="shank_R"><inertial><origin xyz="9.62006e-05 0.000278827 -0.186208"/><mass value="2.25933"/><inertia ixx="0.0473217" iyy="0.0477648" izz="0.00178335" ixy="1.19517e-06" ixz="4.31827e-05" iyz="0.000224046"/></inertial>
+<visual><geometry><mesh filename="meshes/shank_R_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_R_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_R_tube.stl"/></geometry><material name="tube"><color rgba="0.09 0.09 0.1 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_R_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/shank_R_graphite.stl"/></geometry><material name="graphite"><color rgba="0.16 0.17 0.19 1"/></material></visual>
+<collision><origin xyz="0 0 -0.135"/><geometry><cylinder radius="0.027" length="0.23"/></geometry></collision></link>
+<link name="wheel_R"><inertial><origin xyz="2.06627e-08 0.0117369 3.37347e-08"/><mass value="2.05855"/><inertia ixx="0.0568274" iyy="0.110838" izz="0.0568277" ixy="-1.59763e-09" ixz="-1.82509e-07" iyz="-1.42058e-09"/></inertial>
+<visual><geometry><mesh filename="meshes/wheel_R_motor.stl"/></geometry><material name="motor"><color rgba="0.1 0.1 0.11 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_R_rubber.stl"/></geometry><material name="rubber"><color rgba="0.06 0.06 0.06 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_R_alu.stl"/></geometry><material name="alu"><color rgba="0.74 0.77 0.81 1"/></material></visual>
+<visual><geometry><mesh filename="meshes/wheel_R_steel.stl"/></geometry><material name="steel"><color rgba="0.45 0.47 0.5 1"/></material></visual>
+<collision><origin rpy="1.5707963 0 0"/><geometry><cylinder radius="0.2540" length="0.0240"/></geometry></collision></link>
+<joint name="hip_R" type="revolute"><parent link="base_link"/><child link="thigh_R"/><origin xyz="0 -0.12600 0.00000"/><axis xyz="0 1 0"/><limit lower="0.08727" upper="1.74533" effort="96" velocity="20.9"/></joint>
+<joint name="knee_R" type="revolute"><parent link="thigh_R"/><child link="shank_R"/><origin xyz="0 -0.05480 -0.32000"/><axis xyz="0 1 0"/><limit lower="-2.44346" upper="-0.66323" effort="96" velocity="20.9"/></joint>
+<joint name="wheel_R" type="continuous"><parent link="shank_R"/><child link="wheel_R"/><origin xyz="0 -0.09560 -0.32000"/><axis xyz="0 1 0"/><limit effort="48" velocity="20.4"/></joint>
+</robot>
