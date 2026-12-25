@@ -1,0 +1,10 @@
+你是資深硬體工程師，唯讀審查一塊 KiCad 板子，準備送 JLC 打樣組裝。資料：review/netlist.txt (零件+網表)、review/pcb_summary.txt (位置、線寬、鋪銅)、README.md、jlc/BOM.csv、jlc/CPL.csv、tools/*.py (產生腳本)。不要讀 .kicad_pcb/.kicad_sch 全文，不要改檔。
+功能：12V→4路12V eFuse(TPS259571)、TPS56637 降壓 5V 6A→4路5V eFuse(TPS259531)、AP2112K 3.3V；USB-C→CH334R→2×STM32G0B1CBT6(韌體 CANnectivity candlelightfd/stm32g0b1xx/dual)→4×TJA1051T/3。
+請找會讓板子不能動、燒毀或組裝錯誤的問題，依嚴重度排序，重點：
+1. 每顆晶片腳位、必要外圍、上下拉、去耦是否與規格書一致 (STM32G0B1 LQFP48 腳號、CH334R QSOP16、TPS2595、TPS56637、TJA1051、USB-C CC、NUP2105)。
+2. Q1 防反接 P-MOS 方向與閘極保護、TVS 與 eFuse 耐壓、熱插拔、保險絲順序。
+3. eFuse ILM/UVLO/dVdt、輸出二極體方向、降壓回授/電感/電容/EN 分壓計算。
+4. 大電流路徑銅箔與過孔夠不夠 (12V 13A、5V 6A、GND 回流)。TPS56637 佈局。
+5. CAN 終端、端子座腳序；USB 供電預算；兩個供電域之間有無倒灌 (例如 USB 5V 與板上 5V、FAULT LED 上拉)。
+6. BOM 料號與 value/封裝/耐壓是否矛盾。
+每條寫：嚴重度(阻擋/應修/建議)、位置(ref/net/pin)、證據、修法。查不到規格書就明說「未證實」，不要猜。最後給一行結論：可否下單。

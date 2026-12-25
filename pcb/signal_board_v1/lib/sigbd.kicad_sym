@@ -1,0 +1,728 @@
+(kicad_symbol_lib (version 20241209) (generator "mklib") (generator_version "9.0")
+(symbol "TPS259571" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "U" (at -10.16 8.89 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "TPS259571" (at -10.16 11.43 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps2595.pdf" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "12V eFuse, 0.5-4A, auto-retry, no OV clamp" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "TPS259571_0_1" (rectangle (start -10.16 7.62) (end 10.16 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "TPS259571_1_1" (pin power_in line (at -12.7 5.08 0) (length 2.54) (name "IN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin passive line (at -12.7 5.08 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27))))) (pin input line (at -12.7 0 0) (length 2.54) (name "EN_UVLO" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))) (pin passive line (at -12.7 -5.08 0) (length 2.54) (name "dVdt" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin power_out line (at 12.7 5.08 180) (length 2.54) (name "OUT" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))) (pin passive line (at 12.7 0 180) (length 2.54) (name "ILM" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27))))) (pin open_collector line (at 12.7 -5.08 180) (length 2.54) (name "~{FLT}" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27))))) (pin power_in line (at 0 -10.16 90) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27))))) (pin passive line (at 0 -10.16 90) (length 2.54) (hide yes) (name "GND" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27)))))))
+(symbol "TPS259531" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "U" (at -10.16 8.89 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "TPS259531" (at -10.16 11.43 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps2595.pdf" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "5V eFuse, 0.5-4A, auto-retry, 5.7V output clamp" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "TPS259531_0_1" (rectangle (start -10.16 7.62) (end 10.16 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "TPS259531_1_1" (pin power_in line (at -12.7 5.08 0) (length 2.54) (name "IN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin passive line (at -12.7 5.08 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27))))) (pin input line (at -12.7 0 0) (length 2.54) (name "EN_UVLO" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))) (pin passive line (at -12.7 -5.08 0) (length 2.54) (name "dVdt" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin power_out line (at 12.7 5.08 180) (length 2.54) (name "OUT" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))) (pin passive line (at 12.7 0 180) (length 2.54) (name "ILM" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27))))) (pin open_collector line (at 12.7 -5.08 180) (length 2.54) (name "~{FLT}" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27))))) (pin power_in line (at 0 -10.16 90) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27))))) (pin passive line (at 0 -10.16 90) (length 2.54) (hide yes) (name "GND" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27)))))))
+(symbol "TPS56637" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "U" (at -10.16 11.43 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "TPS56637" (at -10.16 13.97 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps56637.pdf" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "4.5-28V in, 6A synchronous buck, 500kHz" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "TPS56637_0_1" (rectangle (start -10.16 10.16) (end 10.16 -10.16) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "TPS56637_1_1" (pin power_in line (at -12.7 7.62 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27))))) (pin input line (at -12.7 2.54 0) (length 2.54) (name "EN" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin input line (at -12.7 -2.54 0) (length 2.54) (name "MODE" (effects (font (size 1.27 1.27)))) (number "10" (effects (font (size 1.27 1.27))))) (pin no_connect line (at -12.7 -7.62 0) (length 2.54) (name "NC" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))) (pin passive line (at 12.7 7.62 180) (length 2.54) (name "BOOT" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27))))) (pin power_out line (at 12.7 2.54 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27))))) (pin input line (at 12.7 -2.54 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))) (pin open_collector line (at 12.7 -7.62 180) (length 2.54) (name "PG" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27))))) (pin power_in line (at -2.54 -12.7 90) (length 2.54) (name "AGND" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin power_in line (at 2.54 -12.7 90) (length 2.54) (name "PGND" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27)))))))
+(symbol "FUSE_ATO" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "F" (at -5.08 3.81 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "FUSE_ATO" (at -5.08 6.35 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "ATO blade fuse holder XF-507P" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "FUSE_ATO_0_1" (rectangle (start -5.08 2.54) (end 5.08 -2.54) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "FUSE_ATO_1_1" (pin passive line (at -7.62 0 0) (length 2.54) (name "A" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin passive line (at -7.62 0 0) (length 2.54) (hide yes) (name "A" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))) (pin passive line (at 7.62 0 180) (length 2.54) (name "B" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin passive line (at 7.62 0 180) (length 2.54) (hide yes) (name "B" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))))
+(symbol "TPS259824O" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "U" (at -12.7 13.969999999999999 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "TPS259824O" (at -12.7 16.509999999999998 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps25982.pdf" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "2.7-24V 15A hot-swap eFuse, 30V abs max, 16.9V OVLO, circuit breaker" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "TPS259824O_0_1" (rectangle (start -12.7 12.7) (end 12.7 -12.7) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "TPS259824O_1_1" (pin power_in line (at -15.24 10.16 0) (length 2.54) (name "IN" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 10.16 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 10.16 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 10.16 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "16" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 10.16 0) (length 2.54) (hide yes) (name "IN" (effects (font (size 1.27 1.27)))) (number "25" (effects (font (size 1.27 1.27))))) (pin input line (at -15.24 5.08 0) (length 2.54) (name "EN_UVLO" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 0 0) (length 2.54) (name "dVdt" (effects (font (size 1.27 1.27)))) (number "15" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 -5.08 0) (length 2.54) (name "ITIMER" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27))))) (pin passive line (at -15.24 -10.16 0) (length 2.54) (name "RETRY_DLY" (effects (font (size 1.27 1.27)))) (number "10" (effects (font (size 1.27 1.27))))) (pin power_out line (at 15.24 10.16 180) (length 2.54) (name "OUT" (effects (font (size 1.27 1.27)))) (number "17" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "18" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "19" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "20" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "21" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "22" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "23" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 10.16 180) (length 2.54) (hide yes) (name "OUT" (effects (font (size 1.27 1.27)))) (number "24" (effects (font (size 1.27 1.27))))) (pin open_collector line (at 15.24 5.08 180) (length 2.54) (name "PG" (effects (font (size 1.27 1.27)))) (number "13" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 0 180) (length 2.54) (name "ILIM" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27))))) (pin passive line (at 15.24 -5.08 180) (length 2.54) (name "IMON" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27))))) (pin passive line (at 5.08 -15.24 90) (length 2.54) (name "NRETRY" (effects (font (size 1.27 1.27)))) (number "11" (effects (font (size 1.27 1.27))))) (pin power_in line (at 0 -15.24 90) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27))))) (pin passive line (at 0 -15.24 90) (length 2.54) (hide yes) (name "GND" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))) (pin passive line (at 0 -15.24 90) (length 2.54) (hide yes) (name "GND" (effects (font (size 1.27 1.27)))) (number "14" (effects (font (size 1.27 1.27))))) (pin passive line (at 0 -15.24 90) (length 2.54) (hide yes) (name "GND" (effects (font (size 1.27 1.27)))) (number "26" (effects (font (size 1.27 1.27))))) (pin input line (at 10.16 -15.24 90) (length 2.54) (name "LDSTRT" (effects (font (size 1.27 1.27)))) (number "12" (effects (font (size 1.27 1.27)))))))
+(symbol "LM74700" (pin_names (offset 0.762)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "U" (at -10.16 8.89 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "LM74700" (at -10.16 11.43 0)  (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(property "Description" "Ideal diode controller, 3.2-65V, reverse polarity + reverse current blocking" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left)))(symbol "LM74700_0_1" (rectangle (start -10.16 7.62) (end 10.16 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "LM74700_1_1" (pin passive line (at -12.7 5.08 0) (length 2.54) (name "ANODE" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27))))) (pin input line (at -12.7 0 0) (length 2.54) (name "EN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27))))) (pin passive line (at -12.7 -5.08 0) (length 2.54) (name "VCAP" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27))))) (pin output line (at 0 10.16 270) (length 2.54) (name "GATE" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))) (pin input line (at 12.7 5.08 180) (length 2.54) (name "CATHODE" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27))))) (pin power_in line (at 0 -10.16 90) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))))
+(symbol "TYPE-C16PIN2MD"
+	(in_bom yes)
+	(on_board yes)
+	(property "Reference" "USB"
+		(id 0)
+		(at 0 19.05 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "TYPE-C 16PIN 2MD"
+		(id 1)
+		(at 0 -19.05 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "sigbd:USB-C-SMD_TYPE-C-16PIN-2MD-073"
+		(id 2)
+		(at 0 -21.59 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "Datasheet" "https://www.lcsc.com/datasheet/C2765186.pdf"
+		(id 3)
+		(at 0 -24.13 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "Manufacturer" "SHOU HAN(首韩)"
+		(id 4)
+		(at 0 -26.67 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "MPN" "TYPE-C 16PIN 2MD(073)"
+		(id 5)
+		(at 0 -29.21 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "LCSC Part" "C2765186"
+		(id 6)
+		(at 0 -31.75 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "ki_keywords" "USB Connectors"
+		(id 8)
+		(at 0 -34.29 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(symbol "TYPE-C16PIN2MD_0_1"
+		(rectangle
+			(start -3.81 16.51)
+			(end 8.89 -16.51)
+			(stroke
+				(width 0)
+				(type default)
+			)
+			(fill
+				(type background)
+			)
+		)
+		(pin passive line
+			(at -6.35 13.97 0)
+			(length 2.54)
+			(name "GND"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A1B12"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 11.43 0)
+			(length 2.54)
+			(name "VBUS"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A4B9"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 8.89 0)
+			(length 2.54)
+			(name "SBU2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B8"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 6.35 0)
+			(length 2.54)
+			(name "CC1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A5"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 3.81 0)
+			(length 2.54)
+			(name "Dn2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B7"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 1.27 0)
+			(length 2.54)
+			(name "Dp1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A6"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -1.27 0)
+			(length 2.54)
+			(name "Dn1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A7"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -3.81 0)
+			(length 2.54)
+			(name "Dp2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B6"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -6.35 0)
+			(length 2.54)
+			(name "SBU1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "A8"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -8.89 0)
+			(length 2.54)
+			(name "CC2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B5"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -11.43 0)
+			(length 2.54)
+			(name "VBUS"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B4A9"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -6.35 -13.97 0)
+			(length 2.54)
+			(name "GND"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "B1A12"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 11.43 -13.97 180)
+			(length 2.54)
+			(name "EH"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "14"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 11.43 13.97 180)
+			(length 2.54)
+			(name "EH"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "13"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+	)
+)
+(symbol "CH334R"
+	(in_bom yes)
+	(on_board yes)
+	(property "Reference" "U"
+		(id 0)
+		(at 0 13.97 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "CH334R"
+		(id 1)
+		(at 0 -13.97 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "sigbd:QSOP-16_L4.9-W3.9-P0.64-LS6.0-BL"
+		(id 2)
+		(at 0 -16.51 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "Datasheet" "https://www.lcsc.com/datasheet/C4154405.pdf"
+		(id 3)
+		(at 0 -19.05 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "Manufacturer" "WCH(沁恒)"
+		(id 4)
+		(at 0 -21.59 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "MPN" "CH334R"
+		(id 5)
+		(at 0 -24.13 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(property "LCSC Part" "C4154405"
+		(id 6)
+		(at 0 -26.67 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			) hide
+		)
+	)
+	(symbol "CH334R_0_1"
+		(rectangle
+			(start -12.70 11.43)
+			(end 12.70 -11.43)
+			(stroke
+				(width 0)
+				(type default)
+			)
+			(fill
+				(type background)
+			)
+		)
+		(circle
+			(center -11.43 10.16)
+			(radius 0.38)
+			(stroke
+				(width 0)
+				(type default)
+			)
+			(fill
+				(type none)
+			)
+		)
+		(pin passive line
+			(at -15.24 8.89 0)
+			(length 2.54)
+			(name "DM4"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 6.35 0)
+			(length 2.54)
+			(name "DP4"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 3.81 0)
+			(length 2.54)
+			(name "DM3"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "3"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 1.27 0)
+			(length 2.54)
+			(name "DP3"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "4"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 -1.27 0)
+			(length 2.54)
+			(name "DM2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "5"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 -3.81 0)
+			(length 2.54)
+			(name "DP2"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "6"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 -6.35 0)
+			(length 2.54)
+			(name "DM1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "7"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at -15.24 -8.89 0)
+			(length 2.54)
+			(name "DP1"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "8"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 -8.89 180)
+			(length 2.54)
+			(name "~{RESET}/CDP"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "9"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 -6.35 180)
+			(length 2.54)
+			(name "DMU"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "10"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 -3.81 180)
+			(length 2.54)
+			(name "DPU"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "11"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 -1.27 180)
+			(length 2.54)
+			(name "V5"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "12"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 1.27 180)
+			(length 2.54)
+			(name "VDD33"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "13"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 3.81 180)
+			(length 2.54)
+			(name "GND"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "14"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 6.35 180)
+			(length 2.54)
+			(name "XO"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "15"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(pin passive line
+			(at 15.24 8.89 180)
+			(length 2.54)
+			(name "XI"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(number "16"
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+	)
+)
+)
