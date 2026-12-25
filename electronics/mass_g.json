@@ -1,0 +1,20 @@
+{
+ "E1_dock_PA6CF": [
+  91.1
+ ],
+ "E2_jetson_tray_PA6CF": [
+  69.4
+ ],
+ "E3_imu_deck_PA6CF": [
+  66.3
+ ],
+ "E5_upper_deck_PA6CF": [
+  62.4
+ ],
+ "E6_imu_clamp_PA6CF": [
+  4.6
+ ],
+ "E4_board_stand_PA6CF": [
+  38.8
+ ]
+}

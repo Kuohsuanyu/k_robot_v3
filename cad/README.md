@@ -2,6 +2,8 @@
 
 由目前組合件（2026-12-23）的擺放表挑出，只含實際用到的零件。`placement.json` 是每件的方向與位置（mm），`fasteners.json` 是螺絲。
 
+> **電控零件已改版：** 下表的 `EL_01`、`EL_02` 和 Jetson Nano 是舊配置，已由 [electronics/](../electronics/README.md) 的新配置（Orin Nano Super、訊號板 v1、兩層平台）取代。
+
 | 零件 | 數量 | 檔案 |
 |---|---|---|
 | A2_01_turret_6061 | 1 | `parts/A2_01_turret_6061.step` |
