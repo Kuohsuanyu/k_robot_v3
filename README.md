@@ -18,6 +18,7 @@
 | 訊號板 v1（4 路 CAN、分電） | [設計完成](pcb/signal_board_v1/README.md)，還沒打樣 |
 | 箱體內電控配置 | [CAD 完成](electronics/README.md)、干涉檢查 0；還沒列印 |
 | 電控箱（48 V 分配、降壓） | 只留了位置，內容還沒定 |
+| 追球、抓住、丟回 | 模擬 30 顆球抓住 29 顆、丟回 28 顆，見[後續應用](#後續應用)；還沒有實機 |
 | 配線、上電、實機行走 | 還沒開始 |
 
 ## 場域測試
@@ -107,6 +108,32 @@ GitHub 的檔案頁不能播放影片，請點圖片到展示網頁觀看。
 | [![溫室巡檢](docs/shot_5.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) | |
 
 行走動作來自模擬、電控畫面來自 CAD，都用 Blender 算圖；配樂是程式合成的。
+
+## 後續應用
+
+K1 裝上五軸手臂後想做的方向。點圖片到展示網頁看完整影片。
+
+### 追球、抓住、丟回（模擬測試）
+
+[![追球、抓住、丟回](docs/gif/catch.gif)](https://kuohsuanyu.github.io/k_robot_v3/#future)
+
+在 Isaac Sim 裡，K1 只靠模擬的 D435 相機看球，算出落點、整台車追過去、用手臂抓住，再丟回來。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/catch.gif)
+
+| 項目 | 30 顆隨機球 |
+|---|---|
+| 抓住 | **29** 顆 |
+| 丟回 | **28** 顆（1 顆抓住後半路滑掉） |
+| 丟回落在目標 0.6 公尺內 | 26 顆 |
+
+條件：傳接距離約 3 公尺，球徑 7 公分。機身位置用的是模擬器的準確值；三指夾爪是概念設計，還沒算強度，也沒製作。
+
+### 換上不同末端（概念動畫）
+
+動作是編排的，**不是已經具備的能力**，也還沒測試。
+
+| 羽毛球 | 桌球 | 撞球 |
+|---|---|---|
+| [![羽毛球](docs/gif/badminton.gif)](https://kuohsuanyu.github.io/k_robot_v3/#future) | [![桌球](docs/gif/pingpong.gif)](https://kuohsuanyu.github.io/k_robot_v3/#future) | [![撞球](docs/gif/billiard.gif)](https://kuohsuanyu.github.io/k_robot_v3/#future) |
 
 ## 系統
 
@@ -345,6 +372,6 @@ python export2.py runs/my_run/final.pt
 - **溫室**：自行掃描，只放測試影片和結果，不放原始掃描檔。
 - **街道**：Amazon Lumberyard Bistro, Open Research Content Archive (ORCA)，NVIDIA，[CC BY 4.0](https://developer.nvidia.com/orca/amazon-lumberyard-bistro)。測試時切出路線附近並轉成高度格，算圖時加上了機器人。
 - **公寓**：ReplicaCAD，CC BY 4.0，見 [Habitat 2.0](https://arxiv.org/abs/2106.14405)。同樣轉成高度格並加上機器人。
-- **岩岸**：[Poly Haven](https://polyhaven.com/license)，CC0。
+- **岩岸、草地**：[Poly Haven](https://polyhaven.com/license)，CC0。
 - 狀態估測的想法參考 [RAIWAY](https://arxiv.org/abs/2610.33172)；抬腿與階梯課程參考 [CTBC](https://arxiv.org/abs/2509.02986)；鏡射訓練參考 [Mittal 等](https://arxiv.org/abs/2403.04359)；進度獎勵參考 [Extreme Parkour](https://arxiv.org/abs/2309.14341)。
 - `cad/` 不含 Jetson 開發板的原廠模型和 6 種市售面板零件，清單在 [cad/README.md](cad/README.md)。
