@@ -2,7 +2,9 @@
 
 每條腿有髖、膝、輪三個馬達，共 6 軸。**不跳躍**，靠單腳抬起、另一輪支撐來上階，目標是穩定上樓梯、爬坡、快速移動，並載一點東西。
 
-![打開箱體，每一塊電控都能單獨拿起](docs/electronics.gif)
+![K1 行走](docs/gif/hero.gif)
+
+**[打開展示網頁](https://kuohsuanyu.github.io/k_robot_v3/)**：手機也能直接播放全部影片。
 
 > 所有成功率都是**模擬結果**，還沒有在實機上驗證。
 
@@ -18,15 +20,93 @@
 | 電控箱（48 V 分配、降壓） | 只留了位置，內容還沒定 |
 | 配線、上電、實機行走 | 還沒開始 |
 
-## 影片
+## 場域測試
 
-| 電控配置 | 場域測試 |
+以下都是模擬畫面，GIF 會自動循環播放。每條路線的完整數據在[測試結果](#測試結果)。
+
+### 溫室走道
+
+用掃描器掃下來的真實番茄溫室，沿著種植槽之間的走道來回。走道最窄 76 公分，機器人全寬 58 公分。
+
+![溫室走道](docs/gif/greenhouse.gif)
+
+路線 16 公尺，模擬 20 次成功 **20** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/greenhouse.gif)
+
+### 過馬路
+
+從人行道開下路緣，直接過石磚路面，不用先停下來。
+
+![過馬路](docs/gif/cross.gif)
+
+路線 15 公尺，模擬 10 次成功 **10** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/cross.gif)
+
+### 石磚路
+
+不平的石磚車道，一次走完整條街。
+
+![石磚路](docs/gif/street.gif)
+
+路線 97 公尺，模擬 10 次成功 **10** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/street.gif)
+
+### 公寓客廳
+
+在桌子和櫃子之間轉彎，照規劃好的路線繞過去。
+
+![公寓客廳](docs/gif/living.gif)
+
+路線 10 公尺，模擬 10 次成功 **10** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/living.gif)
+
+### 上樓梯
+
+7 階室內樓梯，每階約 17 公分高、28 公分深。單腳抬起，另一輪撐住，不跳。
+
+![上樓梯](docs/gif/stairs.gif)
+
+路線 6 公尺，模擬 10 次成功 **10** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/stairs.gif)
+
+### 碎石坡
+
+真實岩岸的 3D 掃描，滿地大小石塊。目前最不穩的一條路線。
+
+![碎石坡](docs/gif/rubble.gif)
+
+路線 13 公尺，模擬 10 次成功 **8** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/rubble.gif)
+
+### 自然岩坡
+
+沒有整平的岩石坡面，最陡 25 度。
+
+![自然岩坡](docs/gif/slope.gif)
+
+路線 47 公尺，模擬 10 次成功 **9** 次。　[下載 GIF](https://github.com/Kuohsuanyu/k_robot_v3/raw/main/docs/gif/slope.gif)
+
+## 地形測試
+
+每項 20 次，空載。「光達失效」和「背 10 公斤」是全部 67 項的合計。
+
+| ![30° 上坡](docs/gif/ramp30.gif) | ![亂石](docs/gif/rock.gif) |
 |---|---|
-| [![電控配置](docs/shot_4.jpg)](docs/K1_electronics.mp4) | [![場域測試](docs/shot_1.jpg)](docs/K1_scenes.mp4) |
-| **遙控搶斷** | **訓練過程** |
-| [![遙控搶斷](docs/shot_2.jpg)](docs/K1_remote.mp4) | [![訓練過程](docs/shot_3.jpg)](docs/K1_training.mp4) |
+| **30° 上坡**<br>一般摩擦的坡面，20/20 | **亂石**<br>測試到石塊 15 公分高，20/20 |
+| ![門檻](docs/gif/rail.gif) | ![波浪地](docs/gif/wave.gif) |
+| **門檻**<br>測試到連續三道、12 公分高，20/20 | **波浪地**<br>測試到起伏 30 公分，20/20 |
+| ![看地形上階](docs/gif/scan.gif) | ![光達失效](docs/gif/blind.gif) |
+| **看地形上階**<br>亮點是它看到的前方地形，樓梯 30° 20/20 | **光達失效**<br>看不到地形也能走，67 項合計 1195/1340 |
+| ![側推 200 N](docs/gif/push.gif) | ![背 10 公斤](docs/gif/load.gif) |
+| **側推 200 N**<br>從側面推 0.2 秒，自己站回來，20/20 | **背 10 公斤**<br>帶著重物上 20 度坡，67 項合計 1209/1340 |
 
-點圖片播放。行走動作來自模擬、電控畫面來自 CAD，都用 Blender 算圖；配樂是程式合成的。
+## 完整影片
+
+GitHub 的檔案頁不能播放影片，請點圖片到展示網頁觀看。
+
+| 場域測試 | 電控配置 |
+|---|---|
+| [![場域測試](docs/shot_1.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) | [![電控配置](docs/shot_4.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) |
+| **遙控搶斷** | **訓練過程** |
+| [![遙控搶斷](docs/shot_2.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) | [![訓練過程](docs/shot_3.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) |
+| **溫室巡檢** | |
+| [![溫室巡檢](docs/shot_5.jpg)](https://kuohsuanyu.github.io/k_robot_v3/#films) | |
+
+行走動作來自模擬、電控畫面來自 CAD，都用 Blender 算圖；配樂是程式合成的。
 
 ## 系統
 
@@ -34,7 +114,7 @@
 
 ## 電控配置
 
-![電控配置](electronics/圖/示意圖_1_打開上蓋.jpg)
+![打開箱體，每一塊電控都能單獨拿起](docs/electronics.gif)
 
 - **訊號板、Jetson、電控箱在同一層，IMU 在上層**，位在箱體正中間。訊號板平躺，兩側各留約 27 mm 接線，狀態燈從上面都看得到。
 - **四柱兩層平台**：第一層放 IMU，第二層空著。兩層都有間距 10 mm 的 M3 孔，之後要加的東西直接鎖上去。
@@ -111,7 +191,7 @@
 </details>
 
 <details>
-<summary>公開場域：街道、公寓、岩岸</summary>
+<summary>各場域：街道、公寓、岩岸、溫室</summary>
 
 路線都是走得過的路；岩岸的路線由程式自動挑選，會避開大石頭和超過 28° 的坡，所以不代表整片地形都能走。
 
@@ -126,6 +206,7 @@
 | 岩岸碎石 | 碎石坡 | 13 m | 9/10 | **8/10** | 9/10 |
 | 岩岸緩坡 | 自然岩坡，最陡 25° | 47 m | 10/10 | **9/10** | 10/10 |
 | 岩岸起伏長程 | 起伏岩岸，最陡 23° | 72 m | 9/10 | **10/10** | 10/10 |
+| 溫室走道 | 自行掃描的番茄溫室，去程加回程 | 16 m | — | **20/20** | 20/20 |
 | 公寓 17 種家具擺法 | 路線由程式自動規劃，合計 17 條 | 5～17 m | — | **170/170** | 170/170 |
 
 </details>
@@ -133,6 +214,8 @@
 ## 遙控器控制
 
 **遙控器永遠優先於自動。** 平常可以直接用遙控器開，也可以由遙控器放行自動導航；出問題時一動搖桿就搶回來。
+
+![斷崖前用搖桿搶回控制](docs/gif/edge.gif)
 
 | 順位 | 狀態 | 什麼時候 | 反應 |
 |---|---|---|---|
@@ -259,6 +342,7 @@ python export2.py runs/my_run/final.pt
 
 ## 場域與參考
 
+- **溫室**：自行掃描，只放測試影片和結果，不放原始掃描檔。
 - **街道**：Amazon Lumberyard Bistro, Open Research Content Archive (ORCA)，NVIDIA，[CC BY 4.0](https://developer.nvidia.com/orca/amazon-lumberyard-bistro)。測試時切出路線附近並轉成高度格，算圖時加上了機器人。
 - **公寓**：ReplicaCAD，CC BY 4.0，見 [Habitat 2.0](https://arxiv.org/abs/2106.14405)。同樣轉成高度格並加上機器人。
 - **岩岸**：[Poly Haven](https://polyhaven.com/license)，CC0。
