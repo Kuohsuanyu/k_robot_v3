@@ -30,22 +30,7 @@
 
 ## 系統
 
-```mermaid
-flowchart LR
-  RC[遙控器] -- 無線 --> RX[接收機] -- USB 轉 UART --> J
-  LI[光達] --> J
-  IMU[IMU] --> J
-  J[Jetson Orin Nano Super<br/>仲裁＋行走策略] <-- USB-C --> S[訊號板 v1]
-  S <-- CAN1 --> L[左腿 3 顆馬達]
-  S <-- CAN2 --> R[右腿 3 顆馬達]
-  S <-- CAN3 --> B
-  B[48 V 電池] --> P[電控箱<br/>端子座分電、降壓]
-  P -- 48 V，經接觸器 --> L
-  P -- 48 V，經接觸器 --> R
-  P -- 12 V --> S
-  S -- 12 V --> J
-  E[急停] -. 只切馬達電源 .-> P
-```
+![系統架構](docs/system.png)
 
 ## 電控配置
 
