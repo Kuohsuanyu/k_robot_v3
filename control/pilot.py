@@ -17,9 +17,10 @@ class Pilot:
         if abs(s.x) > s.ZH: s.x = s.i = 0.
         s.i = min(max(s.i + s.KI * s.x * dt, -s.VH), s.VH); return min(max(-s.KP * s.x - s.i, -s.VH), s.VH)
     def nav(s, t, vx, wz, height=None): s.auto = Auto(t, vx, wz, height)
-    def tick(s, t, rx=b"", yaw=0., estop=False, v=None):
-        """rx＝這段時間從接收機讀到的位元組；v＝輪子里程速度（有給才會停車定點）。回傳 (Out, 要維持的航向)"""
+    def tick(s, t, rx=b"", yaw=0., estop=False, v=None, rc=None):
+        """rx＝這段時間從接收機讀到的位元組；v＝輪子里程速度（有給才會停車定點）；rc＝已解好的遙控狀態（PS5 手把用，給了就不看 rx）。回傳 (Out, 要維持的航向)"""
         for ch in s.p.feed(rx): s.rc = crsf.to_rc(ch, t)
+        if rc is not None: s.rc = rc
         o = s.a.step(t, s.rc, s.auto, estop)
         # 轉彎中或剛換手：航向目標跟著現在的方向走。否則放開搖桿後，策略會自己轉回換手前的航向
         if s.head is None or o.mode != s.mode or abs(o.wz) > 1e-6: s.head = yaw

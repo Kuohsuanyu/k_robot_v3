@@ -75,6 +75,34 @@ Jetson 當機時平衡策略也會停，機器人一定會倒，上面三項只�
 
 **接收機的斷線設定要選「不輸出」（No Pulses）。** 如果設成「保持最後數值」，斷線時接收機會一直送舊的搖桿位置，程式就看不出已經斷線。
 
+## 4.1 用 PS5 手把（DualSense）
+
+適合吊架和低速測試。藍牙約 10 公尺，而且 Jetson 當機時手把會一起失效，**○ 鍵不能取代硬體急停**。
+
+| 按鍵 | 功能 |
+|---|---|
+| **L1（按住）** | 安全鍵。按住才會動，放開就停住並保持平衡；按下時搖桿要在中間 |
+| 左搖桿上下／右搖桿左右 | 前後／轉向 |
+| 十字鍵上下／左右 | 機身高度／速度上限（預設 30%，每次 10%） |
+| Options 按住 1 秒 | 解鎖（搖桿要在中間）；再按住 1 秒上鎖，**上鎖會倒** |
+| ○ | 立即斷電，**會倒**；之後要重新解鎖 |
+| △（同時按住 L1） | 繼續自動；放開 L1 就停住 |
+
+第一次使用，在 Jetson 的 `control/` 資料夾：
+
+```bash
+sudo cp 70-ps5.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+sudo usermod -aG input $USER    # 之後登出再登入
+python3 test_ps5.py             # 不需要手把
+python3 ps5.py                  # 接上手把，只顯示狀態，不會動馬達
+```
+
+藍牙配對：手把同時按住 Create 和 PS 鍵到快速閃爍，再用 `bluetoothctl` 的 `scan on`、`pair`、`trust`、`connect`。
+
+接進控制迴圈（時間一律用 `time.monotonic()`）：`pad = Ps5().start()`，每 20 ms 呼叫 `pilot.tick(t, rc=pad.rc(), yaw=..., estop=..., v=...)`。
+
+狀態：只用模擬的手把資料測過，還沒接過實體手把和 Jetson。
+
 ## 5. 訊號板 v1 核對結果
 
 依 [pcb/signal_board_v1/README.md](../pcb/signal_board_v1/README.md) 核對（2026-12-25）。該板目前是設計稿，還沒打樣。
@@ -103,6 +131,8 @@ Jetson 當機時平衡策略也會停，機器人一定會倒，上面三項只�
 | `arbiter.py` | 仲裁規則、限速、限加速度。只用標準函式庫，方便改寫成 C |
 | `crsf.py` | 接收機封包解碼、通道對照 |
 | `pilot.py` | 串起來：位元組 → 解碼 → 仲裁 → 航向與停車定點 |
+| `ps5.py`、`70-ps5.rules` | PS5 手把讀取、按鍵規則、讀取權限 |
+| `test_ps5.py` | 16 項手把測試，含斷線與亂按 |
 | `test_arbiter.py` | 20 項規則測試，含 20 分鐘的亂數操作 |
 | `../sim2sim/teleop_test.py` | 接上策略和 MuJoCo 物理，測 15 種搶斷情境 |
 
